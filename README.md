@@ -2,14 +2,49 @@
 
 # UComp
 
-UComp identifies, estimates and forecasts univariate time series models automatically:
+UComp identifies, estimates and forecasts univariate time series models automatically. Given a
+series, it searches among many candidate models, picks the best one by an information criterion
+(AIC, BIC or AICc), estimates it by maximum likelihood and returns forecasts with their
+uncertainty, the estimated components and diagnostics. The user may let UComp decide everything,
+fix some parts of the model and let it choose the rest, or fix the whole model.
 
-- **UC**: Unobserved Components models in the spirit of Harvey (1989), automatically identified
-  by information criteria.
-- **ETS**: ExponenTial Smoothing models in the spirit of Hyndman et al. (2008).
-- **TETS**: Tobit (censored) ExponenTial Smoothing, with constraints from above and below.
+The core is written in C++ for speed and is shared by the interfaces to each language.
 
-The core is written in C++ and is shared by the interfaces to each language.
+## Model families
+
+**Unobserved Components (UC)**, in the spirit of Harvey (1989). The series is decomposed into
+components with a direct interpretation, each one modelled in state space form and estimated
+with the Kalman filter and smoother:
+
+- trend: random walk, integrated random walk, local linear trend or damped trend;
+- seasonal: trigonometric, with equal or different variances by harmonic;
+- cycles: of fixed period or with the period estimated, with a test for their presence;
+- irregular: white noise or ARMA;
+- exogenous inputs, automatic detection of outliers (additive outliers, level shifts and slope
+  changes) and time-varying parameters.
+
+The search over trend, seasonal and irregular specifications may be exhaustive or stepwise.
+
+**ExponenTial Smoothing (ETS)**, in the spirit of Hyndman et al. (2008). Each model combines an
+additive or multiplicative error, a trend (none, additive or multiplicative, possibly damped) and
+a seasonal component (none, additive or multiplicative). By default UComp searches all of them
+except those with multiplicative trend and the numerically unstable ANM, AAM and AAdM; all 30
+can be searched on request. It also handles ARMA errors, exogenous inputs, missing values and short series.
+Forecast intervals are analytic or obtained by bootstrap simulation.
+
+**Tobit ETS (TETS)**: ETS models for censored series, where the observations are limited from
+below, from above or both (for example, sales that cannot be negative or demand limited by
+capacity). The limits may be constant or change over time, and the model is identified
+automatically as in ETS.
+
+## Tools
+
+- Box-Cox transformations, with the parameter estimated automatically if wanted.
+- Forecast accuracy measures (`Accuracy`): bias, MAE, RMSE, MASE, RMSSE and, given forecast
+  standard deviations, interval coverage, width, interval score and pinball losses.
+- Rolling-origin forecast evaluation of any set of methods, in parallel if wanted (`slide`).
+- Diagnostic tests on residuals (autocorrelation, Gaussianity, heteroscedasticity, CUSUM).
+- Experimental forecasting of weekly and daily series with several seasonal patterns.
 
 ## Repository layout
 
