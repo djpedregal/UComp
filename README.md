@@ -51,7 +51,6 @@ automatically as in ETS.
 | Folder | Contents |
 |---|---|
 | [`R-package/`](R-package) | R package (on [CRAN](https://CRAN.R-project.org/package=UComp)) |
-| [`dev/`](dev) | Benchmarks and reference results used during development |
 
 Python (PyPI) and MATLAB (MATLAB Central) versions built on the same C++ core are in preparation.
 
