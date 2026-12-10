@@ -1,0 +1,6 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^DESIGN\.md$
+^src/.*\.o$
+^src/.*\.so$
+^src/.*\.dll$
