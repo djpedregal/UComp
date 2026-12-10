@@ -1,28 +1,84 @@
-UComp
-UComp is a library that implements comprehensive procedures of identification, estimation and forecasting of time series models based on a number of techniques, some well-known, others exclusive of this toolbox. All models are univarite:
+# UComp (R package)
 
-Unobserved Components (UC) in the spirit of Harvey (1989). The feature that makes UComp unique among competitors is that models may be automatically identified, without any human intervention, by information criteria. This means that the user do not need to impose any prior structure onthe model, because it may be decided by UComp. This algorithm is implemented with total flexibility, in the sense that the user may decide whether to let it pick all the components, one or part of them. There are several options for the search, one running the whole population of models or just doing some stepwise procedures.
-ExponenTial Smoothing (ETS) in the spirit of Hyndman et al. (2008).
-TETS: Tobit (or censored) ExponenTial Smoothing with constraints from above and below. It solves this problem in an elegant manner. It also includes automatic identification.
-A very important issue is that UComp is fully coded in C++. This ensures optimal execution speed and the possibility to 'link' it to many popular environments by just writing the appropriate wrapper functions. At the moment there are versions written in R (installable from CRAN repository, here), MATLAB and Octave in this repository, and Python (in PyPI repository).
+Automatic identification, estimation and forecasting of univariate time series models. The
+computations are done by a C++ core (Rcpp and RcppArmadillo).
 
-Installation:
-UComp is written in C++. To make it functional in MATLAB you need to compile the toolbox by means of the function mexUComp.m. You need to download Armadillo C++ library and have access to Lapack and BLAS libraries. Depending on your particular configuration, such libraries may be already installed. Otherwise, proper installation would be needed prior to installing UComp. More details in section 3.2 of the manual and in Readme.txt. Editing mexUComp.m can also be helpful. In most systems mexUComp only needs the first input that tells the folder where Armadillo library is located.
+- **UC**: Unobserved Components models in the spirit of Harvey (1989): trend, seasonal,
+  irregular (white noise or ARMA), cycles, exogenous inputs and outliers. The model may be
+  identified automatically by information criteria, in full or for some components only.
+- **ETS**: ExponenTial Smoothing models in the spirit of Hyndman et al. (2008), with automatic
+  identification, exogenous inputs, ARMA errors and missing values.
+- **TETS**: Tobit (censored) ExponenTial Smoothing, with limits from below (`Ymin`) and above
+  (`Ymax`).
 
-References:
-Harvey, AC (1989). Forecasting, structural time series models and the Kalman filter. Cambridge university press.
+## Installation
 
-de Jong, P. & Penzer, J. (1998). Diagnosing Shocks in Time Series, Journal of the American Statistical Association, 93, 442, 796-806.
+From CRAN:
 
-Pedregal, D. J., & Young, P. C. (2002). Statistical approaches to modelling and forecasting time series. In M. Clements, & D. Hendry (Eds.), Companion to economic forecasting (pp. 69–104). Oxford: Blackwell Publishers.
+```r
+install.packages("UComp")
+```
 
-Durbin J, Koopman SJ (2012). Time Series Analysis by State Space Methods. 38. Oxford University Press.
+Development version from GitHub:
 
-Proietti T. and Luati A. (2013). Maximum likelihood estimation of time series models: the Kalman filter and beyond, in Handbook of research methods and applications in empirical macroeconomics, ed. Nigar Hashimzade and Michael Thornton, E. Elgar, UK.
+```r
+remotes::install_github("djpedregal/UComp", subdir = "R-package")
+```
 
-Hyndman RJ, Koehler AB, Ord JK and Snyder RD (2008), Forecasting with exponential smoothing, The State Sapce approach, Berlin, Springer-Verlag.
+## Examples
 
-Trapero JR, Holgado E, Pedregal DJ (2024), Demand forecasting under lost sales stock policies, International Journal of Forecasting, 40, 1055-1068.
+```r
+library(UComp)
 
-Everybody welcome
-Any ideas, comments and improvements are welcome (send me an email)!!
+# UC model, automatically identified, with 24 months of forecasts
+m <- UC(log(AirPassengers), h = 24)
+m                 # estimation summary
+plot(m)           # estimated components
+
+# ETS model, automatically identified
+e <- ETS(AirPassengers, h = 24)
+e$yFor            # forecasts
+sqrt(e$yForV)     # forecast standard deviations
+
+# Tobit ETS, with the series censored from below
+t <- TETS(AirPassengers, Ymin = 150)
+
+# Forecast accuracy on the last two years, with 95% interval measures
+y <- window(AirPassengers, end = c(1958, 12))
+e2 <- ETS(y, h = 24)
+Accuracy(cbind(ETS = e2$yFor), AirPassengers, cbind(ETS = sqrt(e2$yForV)))
+```
+
+## Main functions
+
+| Family | Functions |
+|---|---|
+| UC | `UC`, `UCsetup`, `UCestim`, `UCvalidate`, `UCfilter`, `UCsmooth`, `UCdisturb`, `UCcomponents`, `UChp` |
+| ETS | `ETS`, `ETSsetup`, `ETSestim`, `ETSvalidate`, `ETScomponents`, `ETSforecast` |
+| TETS | `TETS`, `TETSsetup`, `TETSestim`, `TETSvalidate`, `TETScomponents`, `TETSforecast` |
+| Tools | `Accuracy`, `slide`, `plotSlide`, `tests`, `tsDisplay`, `box.cox`, `inv.box.cox` |
+
+All models have `print`, `summary`, `plot`, `fitted` and `residuals` methods; UC models also have
+`predict`, `coef`, `AIC`, `BIC`, `logLik` and `tsdiag`.
+
+## References
+
+Harvey, A. C. (1989). *Forecasting, Structural Time Series Models and the Kalman Filter*.
+Cambridge University Press.
+
+Hyndman, R. J., Koehler, A. B., Ord, J. K. & Snyder, R. D. (2008). *Forecasting with Exponential
+Smoothing: The State Space Approach*. Springer.
+
+de Jong, P. & Penzer, J. (1998). Diagnosing shocks in time series. *Journal of the American
+Statistical Association*, 93(442), 796–806.
+
+Pedregal, D. J. & Young, P. C. (2002). Statistical approaches to modelling and forecasting time
+series. In M. Clements & D. Hendry (Eds.), *Companion to Economic Forecasting* (pp. 69–104).
+Blackwell.
+
+Durbin, J. & Koopman, S. J. (2012). *Time Series Analysis by State Space Methods*. Oxford
+University Press.
+
+## License
+
+GPL-3.

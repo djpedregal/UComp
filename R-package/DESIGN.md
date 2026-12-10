@@ -18,6 +18,12 @@ este documento no se cambia por iniciativa propia: se pregunta antes.
 ## Reglas de trabajo
 
 - Solo se modifican ficheros dentro de esta carpeta (`UComp7`); nada de carpetas superiores.
+- Se trabaja siempre aquí (`UComp7`, en OneDrive). El repositorio de GitHub
+  (`djpedregal/UComp`) tiene una copia de git en `D:\git\UComp` que no se edita a mano: la
+  actualiza `publicarGitHub()` de `publicar_github.R` (local, no se sube). Copia el paquete a
+  `R-package/`, `dev/` a `dev/` y `github/` (README, `.gitignore` y licencia de la raíz del
+  repositorio), el logo y `.clang-format` a la raíz; sin argumentos solo muestra los cambios y con
+  un mensaje hace commit y push. Es la única excepción a la regla anterior.
 - `NAMESPACE`, `man/`, `R/RcppExports.R` y `src/RcppExports.cpp` se regeneran
   (`devtools::document()`, `Rcpp::compileAttributes()`), nunca se editan a mano.
 
