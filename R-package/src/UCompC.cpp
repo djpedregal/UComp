@@ -356,9 +356,18 @@ SEXP ETSc(SEXP commands, SEXP ys, SEXP us, SEXP models, SEXP ss, SEXP hs,
                             Named("errorText") = m.inputModel.errorText);
     // End of wrapper adaptation
     
+    // Too few data for ETS: Holt-Winters, as forecast::ets
+    if (m.inputModel.holtWinters){
+        m.estimHW(verbose);
+        if (m.inputModel.errorExit)
+            return List::create(Named("errorExit") = m.inputModel.errorExit,
+                                Named("errorText") = m.inputModel.errorText);
+    }
     // Commands
     if (command == "estimate" || command == "validate"){
-        if (m.inputModel.error == "?" || m.inputModel.trend == "?" || m.inputModel.seasonal == "?" || m.inputModel.armaIdent)
+        if (m.inputModel.holtWinters)
+            ;   // already estimated
+        else if (m.inputModel.error == "?" || m.inputModel.trend == "?" || m.inputModel.seasonal == "?" || m.inputModel.armaIdent)
             m.ident(verbose);
         else {
             m.estim(verbose);
@@ -383,7 +392,9 @@ SEXP ETSc(SEXP commands, SEXP ys, SEXP us, SEXP models, SEXP ss, SEXP hs,
         );
     }
     if (command== "components"){
-        if (m.inputModel.error == "?" || m.inputModel.trend == "?" || m.inputModel.seasonal == "?" || m.inputModel.armaIdent)
+        if (m.inputModel.holtWinters)
+            ;   // already estimated
+        else if (m.inputModel.error == "?" || m.inputModel.trend == "?" || m.inputModel.seasonal == "?" || m.inputModel.armaIdent)
             m.ident(false);
         else {
             m.estim(false);

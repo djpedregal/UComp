@@ -95,8 +95,6 @@ ETSsetup = function(y, u = NULL, model = "???", s = frequency(y), h = 2 * s, cri
         stop("Wrong phi limits!!")
     if (s > 24)
         stop("Data with period greater than 24 are not allowed!!")
-    if (length(y) < s + 2 || length(y) < 8)
-        stop("Error: Not enough data to estimate model!!")
     if (is.null(lambda))
         lambda = 9999.9
     out =  list(y = y,

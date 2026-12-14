@@ -74,8 +74,10 @@ struct ETSmodel{
     bool exact = false,             // Analytical or numerical gradient true/false
          negative,                  // input variable with negative values
          scores = true,             // pass scores or true pars to llikETS and gradETS
-         errorExit = false;         // error output
-    string errorText;               // error messages for R (one per line)
+         errorExit = false,         // error output
+         holtWinters = false;       // too few data for ETS: Holt-Winters, as forecast::ets
+    string errorText,               // error messages for R (one per line)
+           shortText;               // why there are too few data (an error in TETS)
     vector<string> table;           // output table from evaluate()
 };
 /**************************
@@ -86,6 +88,7 @@ class ETSclass{
         ETSmodel inputModel;
         ETSclass(ETSmodel);
         void estim(bool);
+        void estimHW(bool);
         void validate();
         void forecast();
         void simulate(uword, vec);
@@ -129,6 +132,12 @@ int quasiNewtonETS(std::function <double (vec&, void*)>,
 void estimETS(ETSmodel&, std::function <double (vec&, void*)>,
               std::function <vec (vec&, void*, double&, int&)>, void*,
               std::function <double (ETSmodel&, const vec&, double, int)>, bool);
+// Stores the estimated parameters p (smoothing ones as scores) in the model
+void etsStore(ETSmodel&, vec);
+// Holt-Winters initial states, as forecast::HoltWintersZZ
+vec hwStates(const ETSmodel&);
+// Holt-Winters fit of a model: least squares with fixed initial states
+double hwFit(ETSmodel&, const string&);
 // One step of any ETS model in innovations form
 void etsPredict(const ETSmodel*, const vec&, double&, double&, vec&, vec&);
 // Simulation (or forecast with zero errors) of any ETS model
@@ -206,7 +215,8 @@ void setModel(ETSmodel& inputModel, string model, int s){
         if (sum(inputModel.arma) > 0)
             inputModel.ns(2) = max(inputModel.arma(0), inputModel.arma(1) + 1);
         initEtsMatrices(inputModel);
-        initPar(inputModel);
+        if (!inputModel.holtWinters)    // Holt-Winters sets its own parameters (hwFit)
+            initPar(inputModel);
     }
 }
 // Estimation
@@ -271,15 +281,20 @@ void estimETS(ETSmodel& m, std::function <double (vec&, void*)> objFun,
         Rprintf("%s", m.estimOk.c_str());
         Rprintf("Elapsed time: %10.5f seconds\n", nSeconds);
     }
+    m.objFunValue = objFunValue;
+    m.grad = grad;
+    m.flag = flag;
+    etsStore(m, p);
+}
+// Stores the estimated parameters p (smoothing ones as scores) in the model: system matrices,
+// scores and true values, and each parameter in its field
+void etsStore(ETSmodel& m, vec p){
     etsMatrices(&m, p);
     vec paux = p.rows(0, sum(m.nPar.rows(0, 1)) - 1);
     transETS(&m, paux);
     // Storing results in structure
     m.p = p;
     m.truep = paux;
-    m.objFunValue = objFunValue;
-    m.grad = grad;
-    m.flag = flag;
     // Storing parameter values
     vec aux = p.rows(0, m.limits.n_rows - 1);
     vec nParCum = cumsum(m.nPar);
@@ -313,6 +328,167 @@ void estimETS(ETSmodel& m, std::function <double (vec&, void*)> objFun,
         }
     }
 }
+// Holt-Winters for series too short for ETS, as forecast::ets does (HoltWintersZZ). A Holt-Winters
+// method is the ETS model with additive errors, fixed initial states and smoothing parameters
+// estimated by least squares (alpha, beta = alpha * beta*, gamma), so it uses the ETS recursion.
+// Model chosen from the one requested (letters may be '?'):
+//   - seasonal requested (A/M) and two seasonal cycles: seasonal method, with trend unless the
+//     trend requested is N (additive, or multiplicative if requested);
+//   - otherwise, trend requested (A/Ad/M/Md): Holt (no damping);
+//   - otherwise, trend N: simple exponential smoothing; trend '?': Holt or simple exponential
+//     smoothing, the one with the smaller sum of squares
+void ETSclass::estimHW(bool verbose){
+    ETSmodel& m = inputModel;
+    string T = m.trend, S = m.seasonal, note;
+    ETSmodel best;
+    double sseBest = datum::inf;
+    auto tryModel = [&](const string& model){
+        ETSmodel c = m;
+        double sse = hwFit(c, model);
+        if (sse < sseBest){
+            sseBest = sse;
+            best = c;
+        }
+        return std::isfinite(sse);
+    };
+    bool done = false;
+    if (S == "A" || S == "M"){
+        string t = (T == "N") ? "N" : ((T[0] == 'M') ? "M" : "A");
+        done = tryModel("A" + t + S);
+        if (!done)
+            note += " Seasonal component could not be estimated.";
+    }
+    if (!done && T != "N" && T != "?"){
+        if (T.length() > 1)
+            note += " No damping.";
+        done = tryModel((T[0] == 'M') ? "AMN" : "AAN");
+        if (!done)
+            note += " Trend could not be estimated.";
+    }
+    if (!done){
+        if (T == "?")
+            tryModel("AAN");
+        tryModel("ANN");
+    }
+    if (sseBest == datum::inf){     // nothing could be estimated
+        addError(m.errorText, m.errorExit, m.shortText);
+        return;
+    }
+    m = best;
+    m.estimOk = "Holt-Winters (too few data for ETS): least squares,\n fixed initial states." +
+                note + "\n";
+    if (verbose)
+        Rprintf("%s", m.estimOk.c_str());
+}
+// Holt-Winters initial states, as forecast::HoltWintersZZ, with missing values filled in by
+// naInterp. Non seasonal: level y1 and slope y2 - y1 (y2 / y1 if multiplicative). Seasonal: level
+// the mean of the first cycle, slope the change to the mean of the second one per period (as a
+// ratio if multiplicative) and seasonal states the first cycle minus (or over) the level
+vec hwStates(const ETSmodel& m){
+    vec y = m.y;
+    if (y.has_nan())
+        y = naInterp(y, m.userS);
+    char T = m.trend[0], S = m.seasonal[0];
+    vec x(m.ns(0) + m.ns(1), fill::zeros);
+    if (S == 'N'){
+        x(0) = y(0);
+        if (T == 'A')
+            x(1) = y(1) - y(0);
+        else if (T == 'M')
+            x(1) = y(1) / y(0);
+    } else {
+        int s = m.s;
+        double l0 = mean(y.head(s)), m2 = mean(y.rows(s, 2 * s - 1));
+        x(0) = l0;
+        if (T == 'A')
+            x(1) = (m2 - l0) / s;
+        else if (T == 'M')
+            x(1) = pow(m2 / l0, 1.0 / s);
+        vec s0 = (S == 'A') ? vec(y.head(s) - l0) : vec(y.head(s) / l0);
+        x.rows(m.ns(0), m.ns(0) + s - 1) = reverse(s0);
+    }
+    return x;
+}
+// Holt-Winters fit of a model with additive errors and no damping: smoothing parameters by least
+// squares (ETS likelihood with additive errors) with the initial states fixed by hwStates. Returns
+// the sum of squares (infinite if it cannot be estimated) and leaves the fit in m
+double hwFit(ETSmodel& m, const string& model){
+    setModel(m, model, m.userS);
+    if (m.errorExit || (m.s > 1 && m.y.n_elem < 2 * (uword)m.s) ||
+        (m.trend != "N" && m.y.n_elem < 2))
+        return datum::inf;
+    // Smoothing parameters and their limits (alpha, beta, gamma), as initPar
+    m.nPar.zeros(5);
+    m.nPar(0) = 1 + (m.trend != "N");
+    m.nPar(1) = (m.seasonal != "N");
+    m.nPar(2) = sum(m.ns);
+    m.limits = m.alphaL;
+    if (m.trend != "N")
+        m.limits = join_vert(m.limits, m.betaL);
+    if (m.seasonal != "N")
+        m.limits = join_vert(m.limits, m.gammaL);
+    vec x0 = hwStates(m);
+    if (!x0.is_finite())
+        return datum::inf;
+    auto obj = [x0](vec& ps, void* data){
+        vec p = join_cols(ps, x0);
+        return llikETS(p, data);
+    };
+    auto grad = [obj](vec& ps, void* data, double& f, int& nFuns){
+        f = obj(ps, data);
+        vec g(ps.n_elem), inc = differential(ps);
+        for (uword i = 0; i < ps.n_elem; i++){
+            vec p1 = ps;
+            p1(i) += inc(i);
+            g(i) = (obj(p1, data) - f) / (p1(i) - ps(i));
+        }
+        nFuns = ps.n_elem + 1;
+        return g;
+    };
+    // Best of a grid of starting values (alpha, beta* and gamma / (1 - alpha))
+    vec ps, pBest;
+    double f, fBest = datum::inf;
+    for (double a : {0.1, 0.3, 0.5, 0.7, 0.9}){
+        for (double b : {0.01, 0.1, 0.5}){
+            for (double c : {0.1, 0.5}){
+                vec pt = {a};
+                if (m.trend != "N")
+                    pt = join_cols(pt, vec{b * a});
+                if (m.seasonal != "N")
+                    pt = join_cols(pt, vec{c * (1 - a)});
+                pt(0) = m.limits(0, 0) + a * (m.limits(0, 1) - m.limits(0, 0));
+                ps = pt;
+                untransETS(&m, ps);
+                f = obj(ps, &m);    // log of the sum of squares (-Inf if it is 0)
+                if (!std::isnan(f) && f < fBest){
+                    fBest = f;
+                    pBest = ps;
+                }
+            }
+        }
+    }
+    if (std::isnan(fBest) || fBest == datum::inf)
+        return datum::inf;
+    vec g(pBest.n_elem, fill::zeros);
+    mat iHess;
+    double objValue = fBest;
+    int flag = 1;
+    ps = pBest;
+    if (fBest > -datum::inf)        // a perfect fit (sum of squares 0) needs no optimization
+        flag = quasiNewtonETS(obj, grad, ps, &m, objValue, g, iHess, false, ps.n_elem);
+    vec p = join_cols(ps, x0);
+    objValue = llikETS(p, &m);      // leaves loge2 and the last state (xn) in m
+    if (std::isnan(objValue) || objValue == datum::inf)
+        return datum::inf;
+    m.objFunValue = objValue;
+    m.grad = g;
+    m.flag = flag;
+    etsStore(m, p);
+    int nObs = m.y.n_elem - m.missing.n_elem;
+    m.sigma2 = exp(m.loge2) / nObs;
+    m.criteria = {datum::nan, datum::nan, datum::nan, datum::nan};
+    return exp(m.loge2);
+}
 // Validation
 void ETSclass::validate(){
     // First part of table
@@ -343,11 +519,22 @@ void ETSclass::validate(){
     // Parameter values
     vector<string> parNames;
     mat tp;
-    if (inputModel.estimOk != "Q-Newton: No convergence!!\n")
+    if (inputModel.holtWinters){
+        // Holt-Winters: smoothing parameters only, without standard errors (least squares with
+        // fixed initial states)
+        tp.set_size(inputModel.truep.n_elem, 4);
+        tp.fill(datum::nan);
+        tp.col(0) = inputModel.truep;
+        tp.col(3) = abs(inputModel.grad);
+        parNames.push_back("Alpha");
+        if (inputModel.trend != "N")
+            parNames.push_back("Beta");
+        if (inputModel.seasonal != "N")
+            parNames.push_back("Gamma");
+    } else if (inputModel.estimOk != "Q-Newton: No convergence!!\n")
         covPar(&inputModel, parNames, tp);
     //inputModel.table.push_back(str);
-    snprintf(str, 70, " %s", inputModel.estimOk.c_str());
-    inputModel.table.push_back(str);
+    inputModel.table.push_back(" " + inputModel.estimOk);
     inputModel.table.push_back("-------------------------------------------------------------\n");
     inputModel.table.push_back("                  Param        S.E.          |T|     |Grad|\n");
     inputModel.table.push_back("-------------------------------------------------------------\n");
@@ -791,8 +978,9 @@ ETSclass preProcess(vec y, mat u, string model, int s, int h,
     // armaIdent: identification of ARMA models on/off
     // lambda: Box-Cox transformation constant
     //Checking model and y
-    //Checking model and y
-    double vary = var(y.elem(find_finite(y)));
+    uvec finY = find_finite(y);
+    bool noData = (finY.n_elem == 0);    // not enough data, reported below
+    double vary = noData ? 1.0 : var(y.elem(finY));
     if (vary == 0.0) {
       u.reset();
       model = "ANN";
@@ -808,7 +996,7 @@ ETSclass preProcess(vec y, mat u, string model, int s, int h,
     upper(model);
     if (model.length() > 3)
         model[2] = 'd';
-    if (nanMin(y) <= 0){
+    if (!noData && nanMin(y) <= 0){
         negative = true;
         if (model[0] == 'M')
             addError(errorText, errorExit, "Cannot run model on time series with negative or zero values!!!");
@@ -818,6 +1006,11 @@ ETSclass preProcess(vec y, mat u, string model, int s, int h,
     // Checking s
     if (s < 2){
         s = 0;
+    }
+    // One seasonal cycle or less (missing values included): non seasonal, as forecast::ets
+    if (s > 1 && y.n_elem <= (uword)s){
+        s = 0;
+        model[model.length() - 1] = 'N';
     }
     // Correcting h in case there are inputs
     if (u.n_cols > 0){
@@ -880,14 +1073,23 @@ ETSclass preProcess(vec y, mat u, string model, int s, int h,
     input.criterion = criterion;
     // Enough observations (missing ones excluded) for the model given by the user, or for the
     // simplest one (no trend nor seasonal) when identifying, as forecast::ets. Missing values are
-    // not interpolated: they stay as NaN and estimation skips them
+    // not interpolated: they stay as NaN and estimation skips them. With too few data
+    // Holt-Winters is used instead (estimHW), as forecast::ets, except with inputs or ARMA terms
     if (!errorExit){
         int nObs = input.y.n_elem - input.missing.n_elem;
         bool given = (model.find('?') == string::npos);
+        string text;
         if (given && nObs <= etsNpars(model, s, input.u.n_rows, sum(input.arma)) + 4)
-            addError(errorText, errorExit, "Not enough data to estimate model " + model + "!!!");
+            text = "Not enough data to estimate model " + model + "!!!";
         else if (!given && nObs <= etsNpars("ANN", s, input.u.n_rows, 0) + 4)
-            addError(errorText, errorExit, "Not enough data to estimate any model!!!");
+            text = "Not enough data to estimate any model!!!";
+        if (!text.empty()){
+            if (nObs > 0 && input.u.n_rows == 0 && sum(input.arma) == 0){
+                input.holtWinters = true;
+                input.shortText = text;
+            } else
+                addError(errorText, errorExit, text);
+        }
     }
     input.errorExit = errorExit;
     input.errorText = errorText;
@@ -928,7 +1130,11 @@ void ETS(vec y, mat u, string model, int s, int h,
     if (m.inputModel.errorExit)
         return;
     // Estimating
-    if (m.inputModel.error == "?" || m.inputModel.trend == "?" || m.inputModel.seasonal == "?" || m.inputModel.armaIdent)
+    if (m.inputModel.holtWinters){
+        m.estimHW(verbose);
+        if (m.inputModel.errorExit)
+            return;
+    } else if (m.inputModel.error == "?" || m.inputModel.trend == "?" || m.inputModel.seasonal == "?" || m.inputModel.armaIdent)
         m.ident(verbose);
     else {
         m.estim(verbose);

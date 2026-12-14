@@ -561,3 +561,62 @@ Se borra `R/onAttach.R`: su `.onAttach` solo escribía, en sesiones interactivas
 descripción del paquete y los datos del autor al hacer `library(UComp)`. Nada más la usaba y
 `DESCRIPTION` no tiene campo `Collate`, así que no hay que cambiar nada más. La versión se consulta
 con `packageVersion("UComp")`.
+
+### 24. Series muy cortas: sin mínimo en R y Holt-Winters en ETS, como `forecast::ets` (hecho)
+
+`ETSsetup` y `UCsetup` exigían `length(y) ≥ máx(8, s + 2)`. En el experimento de `tcomp` fallaban
+por eso las 15 series anuales con 7 datos de entrenamiento (Y50–Y57, Y79–Y85), con ETS y con UC,
+aunque los dos modelos se podían estimar. Se quitan las dos comprobaciones (TETS usa la de
+`ETSsetup`) y quedan las del C++ y la de datos seguidos de UC (decisión 20):
+
+- ETS y TETS (`preProcess`): si s > 1 y la serie tiene s datos o menos (contando los ausentes), se
+  quita la estacionalidad (s = 0 y la última letra del modelo pasa a N), como `forecast::ets`.
+- UC: con menos de 2·(n.º de periodos) + 3 datos seguidos sigue el error de la decisión 20 (5 en
+  anuales, 15 en mensuales).
+
+Cuando no hay datos suficientes para ETS (n ≤ n.º de parámetros + 4, decisión 15: el modelo dado
+por el usuario o, al identificar, ANN), ETS estima un Holt-Winters en lugar de dar el error, como
+hace `forecast::ets` con `HoltWintersZZ`. Está en el C++ (`ETSclass::estimHW`, `hwFit` y
+`hwStates`, en `src/ETSmodel.h`): `preProcess` marca `holtWinters` y guarda el motivo en
+`shortText`; `ETSc` y `ETS` llaman a `estimHW` en lugar de a la identificación y la estimación.
+
+- Modelo, como `forecast`: con estacionalidad pedida (A o M), Holt-Winters estacional con tendencia
+  (A, o M si se pidió M) y, si no hay 2s datos, se sigue con lo siguiente; con tendencia pedida (A,
+  Ad, M o Md), Holt sin amortiguar; con tendencia N, alisado exponencial simple; con tendencia `?`,
+  Holt o alisado simple, el de menor suma de cuadrados (`forecast` compara la media de los
+  residuos al cuadrado, que con el mismo número de residuos es lo mismo). La validación indica si
+  no se pudo estimar la estacionalidad o la tendencia, o si se quitó el amortiguamiento.
+- Diferencia con `forecast`: con estacionalidad pedida y tendencia N, UComp no añade tendencia
+  (`forecast` la añade siempre).
+- Es un modelo ETS de error aditivo con los estados iniciales fijos, así que se guarda como tal
+  (AAN, ANN, AMN, AAA, ANM, AAM…; el error pedido se ignora) y la predicción, los intervalos, los
+  componentes, el *bootstrap* y los gráficos son los de ETS. Estados iniciales como
+  `HoltWintersZZ`, con los ausentes rellenos por `naInterp`: nivel y1 y pendiente y2 − y1 (y2/y1
+  si es multiplicativa); con estacionalidad, nivel la media del primer ciclo, pendiente el cambio
+  hasta la media del segundo por periodo (su raíz s-ésima del cociente si es multiplicativa) y
+  estados estacionales el primer ciclo menos (o entre) el nivel.
+- Parámetros: α, β y γ por mínimos cuadrados (la verosimilitud de ETS con error aditivo) con
+  `quasiNewtonETS`, gradiente numérico y el mejor de una rejilla de 30 puntos iniciales. Se usan
+  los límites de UComp (decisión 3), no los de `forecast` (α, β* y γ en [0, 1], con β = α·β*); en
+  particular γ ≤ 1 − α. La varianza de las predicciones usa el β de ETS (`forecast` usa β*, que no
+  es coherente con su propio modelo).
+- No hay errores típicos ni criterios de información (NaN en la tabla de validación), y el
+  mensaje de estimación dice "Holt-Winters (too few data for ETS)".
+- Con variables exógenas o términos ARMA se mantiene el error "Not enough data …", y también en
+  TETS, que no tiene una alternativa con censura.
+- Serie sin ningún dato: error "Not enough data to estimate any model!!!" (antes, excepción de
+  Armadillo en la varianza de la serie).
+
+Comprobaciones:
+
+- Frente a `forecast::ets` (7 series del paquete en años y en su frecuencia, de 1 a 6 datos y
+  varios modelos, 105 casos): el mismo modelo en 102 y predicciones iguales salvo redondeo
+  (diferencia relativa mediana 9e-10 con alisado simple y 5e-8 con Holt). Las diferencias están en
+  n = 2 (suma de cuadrados plana o empates) y en Holt con 4 o 5 datos de `gdp`, `sales` y `ch4`,
+  donde `forecast` se queda en α = 0 y UComp llega a una suma de cuadrados menor (111.4 frente a
+  174.4, 4160 frente a 7594 y 2742 frente a 6554).
+- Las 15 series de `tcomp`: con 7 datos ya no se usa Holt-Winters; ETS estima por máxima
+  verosimilitud (ANN o MNN, el mismo modelo que `forecast` en 11) y UC estima llt. En Y51, Y52 e
+  Y85 UC extrapola la pendiente y da predicciones negativas.
+- Los 44 ajustes de `dev/optim/bench_ets.R` y los 82 de la prueba de regresión son idénticos,
+  salvo los 7 casos con 7 datos anuales de esta última, que antes daban error en R.

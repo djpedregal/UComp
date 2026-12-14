@@ -2,6 +2,9 @@ Changes from version 6.0.0 to 7.0.0
 * ARIMA models removed from the package
 * ETS and TETS models estimated with the qnpp quasi-Newton optimizer
 * Accuracy: new measures (Bias, MAE, Bias+MAE, RMSE, MASE, RMSSE) and, given forecast standard deviations (new input stdpy) and a nominal coverage (new input pval, 95% by default), interval measures (Coverage, Range, MIS, Pinball_lower, Pinball_upper); MPE, PRMSE, MAPE, sMAPE, RelMAE and Theil's U removed; stdpy and pval are the third and fourth inputs, before s
+* Tools arma2tsi, armaFilter, roots, zplane, dif and acft removed (and the ggforce dependency)
+* Startup message removed
+* No minimum series length in R for ETS, TETS and UC: ETS falls back to Holt-Winters when there are too few data (as forecast::ets), and drops seasonality when the series is not longer than one seasonal cycle
 * Some bugs fixed
 Changes from version 5.3 to 5.6
 * Bugs fixed.

@@ -374,6 +374,9 @@ TETSclass preProcess(vec y, mat u, string model, int s, int h,
         input.m = m_.inputModel;
         errorExit = input.m.errorExit;
         errorText = input.m.errorText;
+        // Too few data: ETS falls back to Holt-Winters, TETS does not
+        if (input.m.holtWinters)
+            addError(errorText, errorExit, input.m.shortText);
         // Additional checks specific of TETS
         uword n = y.n_elem; // + h;
         if (Ymax.has_nan() && Ymax.n_elem > 1){

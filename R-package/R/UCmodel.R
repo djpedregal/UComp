@@ -139,8 +139,6 @@ UCsetup = function(y, u = NULL, model = "?/none/?/?", h = 24, lambda = 1, outlie
         stop("Input \"periods\" should be supplied!!")
     }
     rhos = rep(1, length(periods))
-    if (length(y) < seas + 2 || length(y) < 8)
-        stop("Error: Not enough data to estimate model!!")
     # Estimation starts at the first run of 2 * length(periods) + 3 consecutive observations
     nRun = 2 * length(periods) + 3
     runs = rle(!is.na(as.numeric(y)))
