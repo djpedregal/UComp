@@ -1,7 +1,8 @@
 function file = buildMex(root, armadillo, quiet)
 %BUILDMEX Compile the MEX gateway and the C++ core into private/UComp_mex.
 %   F = buildMex(ROOT, ARMADILLO) compiles ROOT/src/UComp_mex.cpp and
-%   ROOT/src/core/qnpp.cpp with C++17 (with MSVC, also /bigobj), with the
+%   ROOT/src/core/qnpp.cpp with C++17 (with MSVC, also /bigobj; on Linux,
+%   with the C++ library linked statically), with the
 %   include folders ROOT/src/compat (first: its RcppArmadillo.h), ARMADILLO
 %   (the folder with the header "armadillo") and ROOT/src/core, linked to the
 %   LAPACK and BLAS of MATLAB, and returns the path of the MEX file,
@@ -25,14 +26,20 @@ inc = ["-I" + fullfile(src, "compat"), ...      % first: its RcppArmadillo.h
        "-I" + fullfile(src, "core")];
 if ispc
     flags = "COMPFLAGS=$COMPFLAGS /std:c++17 /bigobj";
-else
+elseif ismac
     flags = "CXXFLAGS=$CXXFLAGS -std=c++17";
+else
+    % Linux: the C++ library linked statically, because MATLAB loads its own
+    % libstdc++, older than the one of a recent g++ (with it, the MEX file
+    % cannot be loaded: "version `GLIBCXX_3.4.xx' not found")
+    flags = ["CXXFLAGS=$CXXFLAGS -std=c++17", ...
+             "LDFLAGS=$LDFLAGS -static-libstdc++ -static-libgcc"];
 end
 out = fullfile(root, "private");
 if ~isfolder(out)
     mkdir(out);
 end
-args = [{flags}, cellstr(inc), {fullfile(src, "UComp_mex.cpp"), ...
+args = [cellstr(flags), cellstr(inc), {fullfile(src, "UComp_mex.cpp"), ...
     fullfile(src, "core", "qnpp.cpp"), "-lmwlapack", "-lmwblas", "-outdir", out, ...
     "-output", "UComp_mex"}];
 if quiet

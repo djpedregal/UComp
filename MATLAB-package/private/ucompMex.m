@@ -10,10 +10,14 @@ function varargout = ucompMex(varargin)
 %   up for MATLAB (mex -setup C++). From the sources of the repository,
 %   without src/armadillo, the Armadillo headers are taken from the
 %   environment variable ARMADILLO_INCLUDE.
-persistent checked
+%   It is compiled at most once per session: if the MEX file compiled here
+%   cannot be loaded either, the error says so.
+persistent checked compiled
 if isempty(checked)
+    compiled = false;
     if ~isfile(fullfile(fileparts(mfilename("fullpath")), "UComp_mex." + mexext))
         compileMex("there is no MEX file for this platform (" + mexext + ")");
+        compiled = true;
     end
     checked = true;
 end
@@ -23,6 +27,11 @@ catch err
     if err.identifier ~= "MATLAB:mex:ErrInvalidMEXFile"
         rethrow(err);
     end
+    if compiled
+        error("UComp:mex", "The MEX file of UComp, compiled on this computer, cannot be " + ...
+            "loaded either:\n%s", err.message);
+    end
+    compiled = true;
     compileMex("the MEX file cannot be loaded on this computer (" + err.message + ")");
     [varargout{1:nargout}] = UComp_mex(varargin{:});
 end

@@ -42,7 +42,23 @@ scale = mean(abs(b(ok)));
 if isfinite(scale) && scale > tol
     d = d / scale;
 end
-tc.verifyLessThanOrEqual(d, tol, msg + " (mean relative difference)");
+diagnostic = msg + " (mean relative difference)";
+if ~(d <= tol)
+    diagnostic = diagnostic + newline + values_text(a, b);
+end
+tc.verifyLessThanOrEqual(d, tol, diagnostic);
+end
+
+function s = values_text(a, b)
+% The values compared, for the diagnostic of a failure: all of them if there
+% are few, otherwise the ones with the largest differences
+i = (1:numel(a))';
+if numel(a) > 8
+    [~, k] = sort(abs(a - b), "descend", MissingPlacement = "last");
+    i = sort(k(1:8));
+end
+s = "    position    MATLAB    R" + newline + ...
+    join(compose("    %d    %.10g    %.10g", i, a(i), b(i)), newline);
 end
 
 function v = to_num(x)
