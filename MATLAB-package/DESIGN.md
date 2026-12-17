@@ -652,7 +652,8 @@ decisión):
 - Casos descartados:
   - ARMA de log(`gdp`) con llt/equal/? en `test_options` (2026-12-17): otro óptimo en Windows
     R2026b con el MEX de R2022b (224.00 frente a 224.36). Se sustituyó por log(`ipi`) con
-    rw/equal/? (arma(1,1)).
+    rw/equal/? (arma(1,1)); su `covp` (inversa de una hessiana numérica) difiere de R entre
+    1.4e-3 y 8.2e-3 de media con R2022b y R2023b, y se compara a 2e-2.
   - llt/equal/arma(0,0) de log(`airpas`) en `test_forecast`, `test_steps`, `test_methods` y
     `test_tsdiag` (2026-12-17): en R2022b y R2023b acaba en otros óptimos (39.486 frente a 40.143;
     deja varianzas de 1e-6 donde R las lleva a 0) y con la serie perturbada en 1e-10 la
@@ -888,7 +889,8 @@ Cuarta ejecución (50021844481):
   llt/equal/?, acaba en otro óptimo (224.00 frente a 224.36). Con la serie perturbada en 1e-10,
   la log-verosimilitud de R solo se mueve 2.5e-6, pero `yForV` 1.3e-3: la prueba de sensibilidad
   no basta para detectarlo. Se sustituye por log(`ipi`) con rw/equal/? (identifica arma(1,1);
-  4.9e-7 y 1.6e-8), regenerando `uc_options`.
+  4.9e-7 y 1.6e-8), regenerando `uc_options`. En la quinta ejecución (50025426951) pasa todo
+  salvo su `covp` (de 1.4e-3 a 8.2e-3 frente a 1e-3, en los tres MEX), que se compara a 2e-2.
 - macOS R2026b: componentes a 1.1e-4 de R (tolerancia 1e-4) en `test_ets/test_steps` y
   `test_identall` (MAdA de log(`gdp`), β y γ en su límite) y `p` a 1.007e-5 (1e-5) en
   `test_bic`. Se suben a 2e-4 y 2e-5, con el motivo en la prueba.
