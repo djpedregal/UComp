@@ -11,6 +11,7 @@ Rplots.pdf
 *.so
 *.dll
 *.mex*
+*.mltbx
 
 # Build outputs
 *.tar.gz

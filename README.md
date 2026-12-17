@@ -44,15 +44,17 @@ automatically as in ETS.
   standard deviations, interval coverage, width, interval score and pinball losses.
 - Rolling-origin forecast evaluation of any set of methods, in parallel if wanted (`slide`).
 - Diagnostic tests on residuals (autocorrelation, Gaussianity, heteroscedasticity, CUSUM).
-- Experimental forecasting of weekly and daily series with several seasonal patterns.
+- Experimental forecasting of weekly and daily series with several seasonal patterns (R only).
 
 ## Repository layout
 
 | Folder | Contents |
 |---|---|
 | [`R-package/`](R-package) | R package (on [CRAN](https://CRAN.R-project.org/package=UComp)) |
+| [`MATLAB-package/`](MATLAB-package) | MATLAB version, on the same C++ core (see its [README](MATLAB-package/README.md)) |
+| [`reference/`](reference) | Results written by the R package, against which the tests of the MATLAB version check theirs |
 
-Python (PyPI) and MATLAB (MATLAB Central) versions built on the same C++ core are in preparation.
+A Python version built on the same C++ core is in preparation.
 
 ## Installation
 
@@ -68,6 +70,11 @@ R, development version from this repository:
 remotes::install_github("djpedregal/UComp", subdir = "R-package")
 ```
 
+MATLAB (R2021a or later, no other toolbox needed): download `UComp.mltbx` from the
+[releases](https://github.com/djpedregal/UComp/releases) and open it in MATLAB. It has the
+compiled code for Windows, Linux and macOS on Apple silicon; see the
+[MATLAB README](MATLAB-package/README.md) to compile it on other platforms.
+
 ## Quick example (R)
 
 ```r
@@ -77,6 +84,17 @@ m
 plot(m)                       # estimated components
 e <- ETS(AirPassengers, h = 24)
 e$yFor                        # forecasts
+```
+
+## Quick example (MATLAB)
+
+```matlab
+y = load_data("airpas");      % monthly timetable
+y.airpas = log(y.airpas);
+m = UC(y)                     % automatic identification of a UC model
+plot(m)                       % estimated components
+e = ETS(y, h=24);
+e.yFor                        % forecasts
 ```
 
 ## References

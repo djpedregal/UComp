@@ -1,0 +1,139 @@
+# UComp for MATLAB: compiles the MEX file on Windows, Linux and macOS (Apple silicon), runs the
+# tests and packages the three MEX files in one toolbox file (UComp.mltbx), with the C++ sources
+# and the Armadillo headers so that the MEX file is compiled on the first call on any other
+# platform (Intel Macs). On a published release, the toolbox is attached to it.
+#
+# The MEX files are compiled with the oldest release possible on each platform (a MEX file runs
+# in later releases, not always in earlier ones): R2022b on Windows and Linux (the first one with
+# buildtool) and R2023b on macOS (the first native one on Apple silicon). The tests run with that
+# release, with the latest one and, on Windows and Linux, with R2021a (the minimum release of the
+# toolbox; this job may fail without failing the workflow).
+name: MATLAB
+
+on:
+  push:
+    paths:
+      - "MATLAB-package/**"
+      - "R-package/src/**"
+      - "reference/**"
+      - ".github/workflows/matlab.yml"
+  pull_request:
+    paths:
+      - "MATLAB-package/**"
+      - "R-package/src/**"
+      - "reference/**"
+      - ".github/workflows/matlab.yml"
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The Armadillo of RcppArmadillo 15.6.0.1, the one the R package is compiled with
+  ARMADILLO_VERSION: "15.6.0"
+
+jobs:
+  mex:
+    name: MEX (${{ matrix.os }}, ${{ matrix.release }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2022, release: R2022b, mexext: mexw64 }
+          - { os: ubuntu-22.04, release: R2022b, mexext: mexa64 }
+          - { os: macos-15, release: R2023b, mexext: mexmaca64 }
+    steps:
+      - uses: actions/checkout@v7
+      - name: Armadillo headers
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 5 -o armadillo.tar.xz \
+            "https://sourceforge.net/projects/arma/files/armadillo-${ARMADILLO_VERSION}.tar.xz/download"
+          tar -xJf armadillo.tar.xz
+          echo "ARMADILLO_INCLUDE=$RUNNER_TEMP/armadillo-${ARMADILLO_VERSION}/include" >> "$GITHUB_ENV"
+      - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: ${{ matrix.release }}
+      - name: Compile and test (buildtool sync, mex and test)
+        uses: matlab-actions/run-command@v3
+        with:
+          command: cd("MATLAB-package"), buildtool test
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mex-${{ matrix.mexext }}
+          path: MATLAB-package/private/UComp_mex.${{ matrix.mexext }}
+          if-no-files-found: error
+
+  test:
+    name: Tests (${{ matrix.os }}, ${{ matrix.release }})
+    needs: mex
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.release == 'R2021a' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2022, release: latest, mexext: mexw64 }
+          - { os: ubuntu-22.04, release: latest, mexext: mexa64 }
+          - { os: macos-15, release: latest, mexext: mexmaca64 }
+          - { os: windows-2022, release: R2021a, mexext: mexw64 }
+          - { os: ubuntu-22.04, release: R2021a, mexext: mexa64 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: mex-${{ matrix.mexext }}
+          path: MATLAB-package/private
+      - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: ${{ matrix.release }}
+      - name: Tests
+        uses: matlab-actions/run-command@v3
+        with:
+          command: cd("MATLAB-package"), run_tests
+
+  toolbox:
+    name: Toolbox (UComp.mltbx)
+    needs: [mex, test]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: mex-*
+          merge-multiple: true
+          path: MATLAB-package/private
+      - name: Armadillo headers (go in the toolbox, to compile the MEX file where there is none)
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 5 -o armadillo.tar.xz \
+            "https://sourceforge.net/projects/arma/files/armadillo-${ARMADILLO_VERSION}.tar.xz/download"
+          tar -xJf armadillo.tar.xz
+          echo "ARMADILLO_INCLUDE=$RUNNER_TEMP/armadillo-${ARMADILLO_VERSION}/include" >> "$GITHUB_ENV"
+      - uses: matlab-actions/setup-matlab@v3
+      - name: Package
+        uses: matlab-actions/run-command@v3
+        with:
+          command: >-
+            cd("MATLAB-package"), addpath("packaging"),
+            package_toolbox(fullfile(pwd, "UComp.mltbx"), RequireAllPlatforms=true)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: UComp-mltbx
+          path: MATLAB-package/UComp.mltbx
+          if-no-files-found: error
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ github.event.release.tag_name }}" MATLAB-package/UComp.mltbx \
+            --clobber --repo "$GITHUB_REPOSITORY"
