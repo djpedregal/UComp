@@ -105,6 +105,8 @@ def test_uc(calls):
     expect_ref(np.ravel(out["p"])[~small], np.ravel(r["p"])[~small], 1e-3)
     for f in ("yFor", "yForV", "coef", "a", "P", "v", "yFit", "yFitV", "comp", "compV"):
         expect_ref(out[f], r[f], 1e-3)
+    # the inverse of a numerical hessian: 2.9e-4 here, MATLAB's tolerance
+    expect_ref(out["covp"], r["covp"], 2e-2)
     for f in ("h", "lambda", "periods", "rhos", "ns", "m"):
         expect_ref(out[f], r[f])
 

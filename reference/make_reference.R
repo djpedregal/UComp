@@ -530,6 +530,9 @@ if ("core" %in% topics) {
         ets_components = capture("ETSc", ETScomponents(ETSsetup(airpas, model = "MAM"))),
         ets_error = capture("ETSc", err_msg(ETSestim(ETSsetup(airpas, model = "MXM")))),
         tets_mnm = capture("TETSc", TETSvalidate(TETSsetup(pmax(airpas, q), model = "MNM", Ymin = q))),
-        uc_rw = capture("UCompC", UC(log(airpas), model = "rw/equal/arma(0,0)"))),
+        # log(ipi) and not log(airpas): with airpas the irregular variance ends at
+        # 4e-8, next to its bound, and with another BLAS (macOS) at 0, which adds a
+        # line to the table; with ipi all the variances are inside (0.20, 1.6e-3, 1)
+        uc_rw = capture("UCompC", UC(log(ipi), model = "rw/equal/arma(0,0)"))),
         "core_calls")
 }

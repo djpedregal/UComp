@@ -177,8 +177,10 @@ UComp7/
   `ETSc`, `TETSc` y `UCompC` en el espacio de nombres del paquete mientras corre una función de
   R y guarda los argumentos exactos y la salida de la última llamada: ETS MAM de `airpas`
   (validación y componentes), identificación ETS de log(`gdp`), modelo inválido (error), TETS MNM
-  de `airpas` censurada abajo en su cuantil 15 y UC rw/equal/arma(0,0) de log(`airpas`). Solo
-  casos bien condicionados (ver `MATLAB/DESIGN.md`).
+  de `airpas` censurada abajo en su cuantil 15 y UC rw/equal/arma(0,0) de log(`ipi`). Solo
+  casos bien condicionados (ver `MATLAB/DESIGN.md`). El de UC era al principio log(`airpas`),
+  pero allí la varianza del irregular acaba en 4e-8, junto a su límite, y en macOS (Accelerate)
+  en 0, con una línea más en la tabla; con `ipi` todas quedan dentro (0.20, 1.6e-3 y 1).
 - `tests/test_core.py` (8 pruebas; `conftest.py` de la guía, con `REF_DIR` =
   `../../reference`): las seis llamadas de R con sus mismos argumentos, los mismos campos en el
   mismo orden, las mismas formas (`vec` n × 1, `rowvec` 1 × n), los mismos textos (sin el
@@ -190,7 +192,7 @@ UComp7/
   | ETS MAM | −6158.396384 / −6158.396383 | `p` 2.3e-4 (*scores*); el resto ≤ 6e-6 |
   | ETS identificación (MAdA) | 150.443178 / 150.443178 | `p` 1.2e-2 (*scores* en su límite); `yForV` 5e-5 |
   | TETS MNM | −4379.795882 / −4379.795882 | `yForV` 2.7e-6 |
-  | UC rw/equal | 47.67119 / 47.67111 | `p` (sin los < −5) y `P` 2e-4; `covp` 0.1 (no se compara, como en MATLAB) |
+  | UC rw/equal de log(`ipi`) | 919.511515 / 919.511514 | `yForV` 6.2e-5; `covp` 2.9e-4 (se compara con 2e-2, como en MATLAB) |
 
 - *Wheel* de Windows hecho aquí como lo hará cibuildwheel (Python 3.14, Armadillo y OpenBLAS de
   `get_deps.py`, `delvewheel repair --add-path`): lleva `libopenblas` y un `msvcp140` propios
