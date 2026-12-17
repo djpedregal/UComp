@@ -13,7 +13,7 @@ See the [GitHub repository](https://github.com/djpedregal/UComp) for a descripti
 
 ## Requirements
 
-- MATLAB R2021a or later. No other toolbox is needed. With Parallel Computing Toolbox,
+- MATLAB R2022b or later. No other toolbox is needed. With Parallel Computing Toolbox,
   `slide(..., parallel=true)` runs in parallel; without it, in series.
 - The toolbox file has the compiled MEX file for Windows (64 bits), Linux (64 bits) and macOS on
   Apple silicon (MATLAB R2023b or later, the first native release). On Intel Macs, or wherever

@@ -60,26 +60,21 @@ núcleo, mediante un MEX. Solo se escriben en MATLAB las envolturas y lo que en 
   con publicarGitHub», «sí, arregla Windows e investiga macOS», «sí, haz los tres cambios en las
   pruebas»): arreglada la compilación en Windows y Linux, y las pruebas ya no dependen del criterio
   de parada ni de casos mal condicionados (ver «Distribución» y «Referencias y pruebas»). Pasan las
-  62 pruebas con R2026b y, en GitHub Actions, con los MEX y con la última versión en Linux (ver la
-  cuarta ejecución). R2021a no funciona (pendiente del autor). Un posible error de R nuevo (`a` y
-  `P` sin `ts` en UC con un solo estado), pendiente del autor.
+  62 pruebas con R2026b y el flujo de GitHub Actions pasa entero (sexta ejecución, ver
+  «Distribución»). R2021a no funciona y la mínima pasa a R2022b (el autor: «sube la mínima a
+  R2022b y deja la divergencia»); `a` y `P` sin `ts` en UC con un solo estado, que da R, queda
+  como divergencia. Sin subir aún.
 
 ## Cómo seguir (actualizado el 2026-12-17)
 
 Se trabaja por fases: al terminar cada una se informa al autor (en español) y no se empieza la
 siguiente sin su visto bueno.
 
-**En curso**: subir con `publicarGitHub("mensaje")` los cambios de las pruebas y las referencias
-(autorizado para comprobar los arreglos en GitHub Actions) y revisar la ejecución del flujo
-`MATLAB`. Si algo falla, estudiarlo antes de relajar nada (ver «Referencias y pruebas»).
-
 **Pendiente del autor**:
 
-1. Qué hacer con `a` y `P` sin `ts` en UC con un solo estado (ver «Posibles errores de R»):
-   dejar la divergencia, reproducirla en MATLAB o corregir R.
-2. R2021a no funciona (ver la cuarta ejecución en «Distribución»): cambiar las llamadas
-   `nombre=valor` a `table` y `timetable` y volver a probar, o subir la mínima a R2022b.
-3. La fase 7 (publicar la *release* y File Exchange) solo con su orden expresa. Pasos:
+1. Subir con `publicarGitHub("mensaje")` el cambio de la mínima a R2022b (no se ha subido) y
+   comprobar que el flujo `MATLAB` sigue pasando.
+2. La fase 7 (publicar la *release* y File Exchange) solo con su orden expresa. Pasos:
    comprobar que el flujo `MATLAB` de GitHub Actions pasa, crear la *release* (el flujo le añade
    `UComp.mltbx`) y enlazar File Exchange al repositorio.
 
@@ -119,9 +114,10 @@ siguiente sin su visto bueno.
    `.Rbuildignore`). `publicarGitHub()` se amplía para copiarla a `MATLAB-package/` del
    repositorio `djpedregal/UComp`, junto a `R-package/`. File Exchange se enlaza a las *releases*
    de ese repositorio.
-2. **API**: la de UComp 7 en R, solo para MATLAB (R2021a o posterior, por la sintaxis
-   `nombre=valor`), sin ningún toolbox y sin compatibilidad con Octave. No se mantiene la API de
-   UComp5 para MATLAB (`ETS(y, s, ...)`, `UC(y, frequency, ...)`).
+2. **API**: la de UComp 7 en R, solo para MATLAB (R2022b o posterior; era R2021a, por la sintaxis
+   `nombre=valor`, y se subió el 2026-12-17: ver «Distribución»), sin ningún toolbox y sin
+   compatibilidad con Octave. No se mantiene la API de UComp5 para MATLAB (`ETS(y, s, ...)`,
+   `UC(y, frequency, ...)`).
 3. **Alcance**: UC, ETS y TETS con sus métodos; Box-Cox; evaluación de predicciones (`Accuracy`,
    `slide`, `plotSlide`); diagnóstico con gráficos (`tests`, `tsDisplay`, `sumStats`, `gaussTest`,
    `ident`, `plotBar`, `plotAcfPacf`, `cusum`, `varTest`). No se traducen `DAYforecast`,
@@ -343,6 +339,9 @@ depende de ese orden: se explicará en el README.
   20 productos) tienen una función `coef`, así que no oculta nada.
 - `UC` es una función que devuelve un objeto `UComp` (en R, `UC` también es una función y la
   clase se llama `UComp`), no un constructor.
+- UC con un solo estado (rw sin estacionalidad, por ejemplo rw/none/arma(0,0)): R devuelve `a` y
+  `P` como matrices sin `ts` (ver «Posibles errores de R»); MATLAB, como con dos o más estados,
+  un `timetable` si `y` tiene fechas (decisión del autor, 2026-12-17).
 - Objetos de `UC` y `UCforecast` sin variables exógenas: R borra el campo `u` (`m$u = NULL`) y
   los de `UCsetup` no tienen `hidden` ni `compV`. En MATLAB esas propiedades existen siempre,
   vacías.
@@ -449,8 +448,8 @@ reproducidos tal cual en MATLAB (las referencias son las de R):
   `NA`), la toma por una sola serie con datos adicionales y falla después ("'dimnames' applied to
   non-array").
 
-Encontrado el 2026-12-17 (UC), comunicado al autor y **no reproducido** en MATLAB (pendiente de su
-decisión):
+Encontrado el 2026-12-17 (UC), comunicado al autor y **no reproducido** en MATLAB (el autor: «deja
+la divergencia»; anotada en «Divergencias respecto a R»):
 
 - UC con un solo estado (por ejemplo, rw/none/arma(0,0) o rw/none/none, en series anuales o
   mensuales): `a` y `P` salen como matrices n × 1 sin `ts`. En `UCcommand` (`R/UCestim.R`),
@@ -728,7 +727,8 @@ decisión):
 Hecho en la fase 6:
 
 - `Contents.m`: las funciones por grupos con su línea H1, y en la segunda línea la versión
-  (`% Version 7.0.0 (R2021a) 16-Dec-2026`), que es la única fuente de la versión del `.mltbx`.
+  (`% Version 7.0.0 (R2022b) 16-Dec-2026`; R2021a hasta el 2026-12-17), que es la única fuente de
+  la versión del `.mltbx`.
 - `README.md` (en inglés, para los usuarios): requisitos, instalación (`.mltbx` o desde las
   fuentes con `buildtool mex`), ejemplo, funciones, diferencias con R y choques de nombres. El
   ejemplo se ha ejecutado. `ETS` y `TETS` dicen ahora en su ayuda que Ctrl-C no para la
@@ -738,12 +738,13 @@ Hecho en la fase 6:
 - `packaging/package_toolbox.m` (y `buildtool toolbox`; R2023a o posterior, por
   `matlab.addons.toolbox.ToolboxOptions`): identificador fijo
   `1c6cf8cd-4dd3-43b1-9815-8b73a29af412` (una versión nueva sustituye a la instalada), versión de
-  `Contents.m`, R2021a como mínima, el logo del repositorio como imagen, autor y organización (sin
-  correo). Lleva las funciones, `private/` (con los MEX), `data/`, `Contents.m`, `README.md` y
-  `LICENSE`; no las pruebas, `packaging/`, `buildfile.m` ni `run_tests.m` (desde el 2026-12-17
-  lleva también `src/` y Armadillo, y declara todas las plataformas: ver más abajo). Sin uno de
-  los tres MEX avisa, o da error con `RequireAllPlatforms=true` (lo usa GitHub Actions). Aquí genera un
-  `.mltbx` de 2.7 MB solo para Windows (comprobado su contenido y `systemRequirements.xml`). En
+  `Contents.m`, R2022b como mínima (R2021a hasta el 2026-12-17), el logo del repositorio como
+  imagen, autor y organización (sin correo). Lleva las funciones, `private/` (con los MEX),
+  `data/`, `Contents.m`, `README.md` y `LICENSE`; no las pruebas, `packaging/`, `buildfile.m` ni
+  `run_tests.m` (desde el 2026-12-17 lleva también `src/` y Armadillo, y declara todas las
+  plataformas: ver más abajo). Sin uno de los tres MEX avisa, o da error con
+  `RequireAllPlatforms=true` (lo usa GitHub Actions). Aquí genera un `.mltbx` de 2.7 MB solo para
+  Windows (comprobado su contenido y `systemRequirements.xml`). En
   Windows, `OutputFile` no admite `/`: se normaliza con `fullfile`.
 - `run_tests` y la tarea `test` usan `TestSuite.fromFolder` (ver «Comandos»).
 - GitHub Actions (`UComp7/github/.github/workflows/matlab.yml`, que `publicarGitHub()` copia a
@@ -756,8 +757,9 @@ Hecho en la fase 6:
     Apple silicon). Descarga Armadillo 15.6.0 de SourceForge (`ARMADILLO_INCLUDE`), ejecuta
     `buildtool test` (`sync`, `mex` y las pruebas) y guarda el MEX. Se compila con la versión más
     antigua posible porque un MEX funciona en versiones posteriores, no siempre en anteriores.
-  - `test`: las pruebas con la última versión en las tres plataformas y con R2021a en Windows y
-    Linux (estas dos pueden fallar sin que falle el flujo: dirán si R2021a es de verdad la mínima).
+  - `test`: las pruebas con la última versión en las tres plataformas. Hasta el 2026-12-17,
+    también con R2021a en Windows y Linux (podían fallar sin que fallase el flujo); con la mínima en
+    R2022b, la prueba con la versión mínima es la del trabajo `mex` en Windows y Linux.
   - `toolbox`: reúne los tres MEX, genera `UComp.mltbx` (artefacto) y, en una *release*, lo añade
     a ella (`gh release upload`).
 - `publicarGitHub()` (en `UComp7/publicar_github.R`): copia en espejo `MATLAB/` a
@@ -773,7 +775,8 @@ Decisiones de la fase 6 (el autor confirmó las dos primeras el 2026-12-16: «s�
 sin Mac Intel»):
 
 - Versión mínima R2021a (decisión 2), aunque los MEX se compilan con R2022b (Windows, Linux) y
-  R2023b (macOS). Si la prueba con R2021a falla, habría que subir la mínima a R2022b.
+  R2023b (macOS). Si la prueba con R2021a falla, habría que subir la mínima a R2022b. **Así se
+  hizo** el 2026-12-17 (el autor: «sube la mínima a R2022b»; ver la cuarta ejecución).
 - Sin MEX para Mac Intel (`mexmaci64`): en Mac Intel hay que compilar con `buildtool mex`, como
   dice el README.
 - Armadillo oficial 15.6.0 de SourceForge (como se previó en la fase 1), no el de RcppArmadillo.
@@ -901,4 +904,9 @@ Cuarta ejecución (50021844481):
   llamadas así en 10 ficheros del paquete y puede haber más incompatibilidades detrás, que la
   primera oculta. Decisión del autor: cambiar esas llamadas a la sintaxis `'Nombre', valor` y
   volver a probar, o subir la versión mínima a R2022b (la de los MEX). Hasta entonces, la versión
-  mínima declarada (R2021a) no es cierta.
+  mínima declarada (R2021a) no es cierta. **Decisión del autor** (2026-12-17): la mínima pasa a
+  R2022b (`Contents.m`, `package_toolbox`, los dos README) y el flujo deja de probar R2021a.
+
+Sexta ejecución (50027392037): **el flujo pasa**. Los tres MEX compilan y pasan las 62 pruebas, las
+pruebas con la última versión pasan en las tres plataformas y se genera `UComp.mltbx`. Solo fallan
+las de R2021a (no paran el flujo; pendiente del autor).

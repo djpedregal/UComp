@@ -85,7 +85,7 @@ opts.Description = "UComp identifies, estimates and forecasts univariate time " 
     "arguments and results. No other toolbox is needed.";
 opts.AuthorName = "Diego J. Pedregal";
 opts.AuthorCompany = "Universidad de Castilla-La Mancha";
-opts.MinimumMatlabRelease = "R2021a";
+opts.MinimumMatlabRelease = "R2022b";
 opts.ToolboxImageFile = fullfile(root, "logo_UComp.png");
 % Platforms: all (where there is no MEX file, as on Intel Macs, it is
 % compiled on the first call; MATLAB Online runs Linux)
@@ -134,7 +134,7 @@ names = n + e;
 end
 
 function v = contentsVersion(root)
-% Version in the second line of Contents.m ("% Version 7.0.0 (R2021a) ...")
+% Version in the second line of Contents.m ("% Version 7.0.0 (R2022b) ...")
 lines = splitlines(string(fileread(fullfile(root, "Contents.m"))));
 tok = regexp(lines(2), "^% Version (\S+)", "tokens", "once");
 if isempty(tok)

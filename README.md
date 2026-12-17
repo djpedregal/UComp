@@ -70,7 +70,7 @@ R, development version from this repository:
 remotes::install_github("djpedregal/UComp", subdir = "R-package")
 ```
 
-MATLAB (R2021a or later, no other toolbox needed): download `UComp.mltbx` from the
+MATLAB (R2022b or later, no other toolbox needed): download `UComp.mltbx` from the
 [releases](https://github.com/djpedregal/UComp/releases) and open it in MATLAB. It has the
 compiled code for Windows, Linux and macOS on Apple silicon; see the
 [MATLAB README](MATLAB-package/README.md) to compile it on other platforms.

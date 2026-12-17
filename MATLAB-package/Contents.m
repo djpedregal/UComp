@@ -1,5 +1,5 @@
 % UComp: automatic UC, ETS and TETS time series models
-% Version 7.0.0 (R2021a) 16-Dec-2026
+% Version 7.0.0 (R2022b) 16-Dec-2026
 %
 % Unobserved Components (UC) models
 %   UC            - Runs all relevant functions for UC modelling.
