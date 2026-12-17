@@ -745,3 +745,28 @@ Añadido el 2026-12-17 (visto bueno del autor):
   un MEX que no carga, se recompila y sigue. Sin las fuentes, sale el error `UComp:mex`.
 - Sin probar: la compilación en la primera llamada en Linux y macOS (Mac Intel en particular) y
   sin compilador configurado.
+
+Primera ejecución en GitHub Actions (2026-12-17, tras `publicarGitHub()` con el visto bueno del
+autor; ejecución 50006533416, cancelada a los 25 min):
+
+- **Windows (R2022b)**: no enlazaba (`unresolved external symbol ddot_`, y así todas las
+  funciones de BLAS y LAPACK). El `config.hpp` de Armadillo define siempre `ARMA_BLAS_UNDERSCORE`,
+  y en Windows `libmwblas` y `libmwlapack` exportan los nombres sin guion bajo (los que usa la
+  documentación de MATLAB); R2026b exporta además los nombres con guion bajo, por eso aquí
+  enlazaba. Arreglo: `src/compat/blas_windows.h`, incluido por `src/compat/RcppArmadillo.h` solo
+  en Windows, con `#define ddot_ ddot` para cada una de las 219 funciones que declara Armadillo
+  15.6.0 (`def_blas.hpp` y `def_lapack.hpp`): Armadillo forma el nombre pegando `_`
+  (`function##_`) y el preprocesador vuelve a examinar el resultado. Aquí el MEX importa ahora
+  `ddot`, `dgemm`… sin guion bajo y pasan las 62 pruebas. `package_toolbox` lleva todo
+  `src/compat`.
+- **Linux (R2022b)**: compilaba, pero el MEX no cargaba (`libstdc++.so.6: version GLIBCXX_3.4.xx
+  not found`): el g++ de Ubuntu 22.04 es más nuevo que la `libstdc++` que carga MATLAB. Además,
+  `ucompMex` recompilaba en cada llamada (el MEX recompilado tampoco cargaba), 37 s cada vez.
+  Arreglos: en Linux, `buildMex` enlaza con `-static-libstdc++ -static-libgcc` (también le pasaría
+  a un usuario con un g++ reciente), y `ucompMex` compila como mucho una vez por sesión: si el
+  MEX recién compilado tampoco carga, da el error `UComp:mex`.
+- **macOS (R2023b)**: compila y carga, pero fallan 12 de las 62 pruebas por diferencias
+  numéricas con R (ver más abajo).
+- Los trabajos tienen ahora un tiempo máximo (`timeout-minutes`: 45 en `mex` y `test`, 30 en
+  `toolbox`). `expect_ref`, cuando falla, escribe los valores de MATLAB y de R (todos si son 8 o
+  menos; si no, los 8 de mayor diferencia), para poder diagnosticar desde el registro.

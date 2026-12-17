@@ -174,8 +174,13 @@ y5 = annual(load_data("USgdp"));
 y5 = y5(1:5, :);
 expect_ets(tc, ETS(y5), r.auto, table_tol());
 expect_ets(tc, ETS(y5, model="AAN"), r.aan, table_tol());
+% AAA with 15 months: alpha at 1 (0.99999997 for 0.99999993 in R) and a flat
+% sum of squares; with MATLAB R2022b and R2023b (GitHub Actions, Windows and
+% macOS) beta differs 4e-6 and truep, p, v and yForV up to 7e-6 on average
 y15 = logy(load_data("airpas"));
-expect_ets(tc, ETS(y15(1:15, :), model="AAA"), r.short_seasonal, table_tol());
+tol = table_tol();
+[tol.par, tol.fore, tol.comp] = deal(1e-5);
+expect_ets(tc, ETS(y15(1:15, :), model="AAA"), r.short_seasonal, tol);
 end
 
 % ---- bootstrap -------------------------------------------------------------------

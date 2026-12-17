@@ -24,27 +24,49 @@ end
 inc = ["-I" + fullfile(src, "compat"), ...      % first: its RcppArmadillo.h
        "-I" + armadillo, ...
        "-I" + fullfile(src, "core")];
+libs = strings(1, 0);
 if ispc
-    flags = "COMPFLAGS=$COMPFLAGS /std:c++17 /bigobj";
+    % (_DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR: compiled with Visual Studio 2022
+    % 17.10 or later, std::mutex crashes with the older MSVCP140.dll that
+    % MATLAB loads, as R2022b does: access violation in MSVCP140.dll)
+    flags = ["COMPFLAGS=$COMPFLAGS /std:c++17 /bigobj", ...
+             "-D_DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR"];
 elseif ismac
     flags = "CXXFLAGS=$CXXFLAGS -std=c++17";
 else
     % Linux: the C++ library linked statically, because MATLAB loads its own
     % libstdc++, older than the one of a recent g++ (with it, the MEX file
-    % cannot be loaded: "version `GLIBCXX_3.4.xx' not found")
+    % cannot be loaded: "version `GLIBCXX_3.4.xx' not found"). The options of
+    % mex link with -lstdc++, which -static-libstdc++ does not replace, so
+    % libstdc++.a goes as an input file, before them.
     flags = ["CXXFLAGS=$CXXFLAGS -std=c++17", ...
              "LDFLAGS=$LDFLAGS -static-libstdc++ -static-libgcc"];
+    libs = staticLibstdcxx();
 end
 out = fullfile(root, "private");
 if ~isfolder(out)
     mkdir(out);
 end
 args = [cellstr(flags), cellstr(inc), {fullfile(src, "UComp_mex.cpp"), ...
-    fullfile(src, "core", "qnpp.cpp"), "-lmwlapack", "-lmwblas", "-outdir", out, ...
-    "-output", "UComp_mex"}];
+    fullfile(src, "core", "qnpp.cpp")}, cellstr(libs), {"-lmwlapack", "-lmwblas", ...
+    "-outdir", out, "-output", "UComp_mex"}];
 if quiet
     args{end + 1} = "-silent";
 end
 mex(args{:});
 file = fullfile(out, "UComp_mex." + mexext);
+end
+
+function lib = staticLibstdcxx()
+% Path of libstdc++.a of the C++ compiler of mex (none if it is not found)
+lib = strings(1, 0);
+cc = mex.getCompilerConfigurations("C++", "Selected");
+if isempty(cc)
+    return
+end
+[st, out] = system(sprintf('"%s" -print-file-name=libstdc++.a', cc(1).Details.CompilerExecutable));
+out = strtrim(string(out));
+if st == 0 && isfile(out)
+    lib = out;
+end
 end
