@@ -49,7 +49,9 @@ strings = ["model", "criterion", "trendOptions", "seasonalOptions", "irregularOp
 for f = string(fieldnames(r.fields))'
     expected = r.fields.(f);
     actual = m.(f);
-    if any(strings == f)
+    if f == "estimOk"
+        tc.verifyEqual(stop_text(actual), stop_text(expected), f);
+    elseif any(strings == f)
         tc.verifyEqual(string(actual), expected, f);
     elseif f == "table"
         if numel(expected) < 3
@@ -62,7 +64,8 @@ for f = string(fieldnames(r.fields))'
             tc.verifyEmpty(actual, "hidden");
         else
             tc.verifyEqual(string(fieldnames(actual)), string(fieldnames(expected)), "hidden");
-            tc.verifyEqual(string(actual.estimOk), expected.estimOk, "hidden.estimOk");
+            tc.verifyEqual(stop_text(actual.estimOk), stop_text(expected.estimOk), ...
+                "hidden.estimOk");
         end
     else
         g = "";

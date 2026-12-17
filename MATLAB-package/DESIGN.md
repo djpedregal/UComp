@@ -56,18 +56,29 @@ núcleo, mediante un MEX. Solo se escriben en MATLAB las envolturas y lo que en 
   Armadillo dentro del `.mltbx`, y el logo en la versión MATLAB (README y toolbox). Probado en
   Windows (ver «Distribución»). Pasan las 62 pruebas con R2026b, tras subir la tolerancia de `p`
   en `test_tets/test_missing` (ver «TETS (fase 3)»).
+- 2026-12-17. Primeras ejecuciones en GitHub Actions (visto bueno del autor: «sí, publica en GitHub
+  con publicarGitHub», «sí, arregla Windows e investiga macOS», «sí, haz los tres cambios en las
+  pruebas»): arreglada la compilación en Windows y Linux, y las pruebas ya no dependen del criterio
+  de parada ni de casos mal condicionados (ver «Distribución» y «Referencias y pruebas»). Pasan las
+  62 pruebas con R2026b; falta comprobarlo en GitHub Actions. Un posible error de R nuevo (`a` y
+  `P` sin `ts` en UC con un solo estado), pendiente del autor.
 
 ## Cómo seguir (actualizado el 2026-12-17)
 
 Se trabaja por fases: al terminar cada una se informa al autor (en español) y no se empieza la
 siguiente sin su visto bueno.
 
-**Pendiente del autor** (preguntado al cerrar la fase 6):
+**En curso**: subir con `publicarGitHub("mensaje")` los cambios de las pruebas y las referencias
+(autorizado para comprobar los arreglos en GitHub Actions) y revisar la ejecución del flujo
+`MATLAB`. Si algo falla, estudiarlo antes de relajar nada (ver «Referencias y pruebas»).
 
-1. La fase 7 (publicar) solo con su orden expresa. Pasos: `publicarGitHub("mensaje")` en la
-   máquina con `D:/git/UComp` (la de esta fase no tiene disco `D:`), comprobar que el flujo
-   `MATLAB` de GitHub Actions pasa, crear la *release* (el flujo le añade `UComp.mltbx`) y
-   enlazar File Exchange al repositorio.
+**Pendiente del autor**:
+
+1. Qué hacer con `a` y `P` sin `ts` en UC con un solo estado (ver «Posibles errores de R»):
+   dejar la divergencia, reproducirla en MATLAB o corregir R.
+2. La fase 7 (publicar la *release* y File Exchange) solo con su orden expresa. Pasos:
+   comprobar que el flujo `MATLAB` de GitHub Actions pasa, crear la *release* (el flujo le añade
+   `UComp.mltbx`) y enlazar File Exchange al repositorio.
 
 **Después**: fase 7 según la tabla de fases.
 
@@ -435,6 +446,15 @@ reproducidos tal cual en MATLAB (las referencias son las de R):
   `NA`), la toma por una sola serie con datos adicionales y falla después ("'dimnames' applied to
   non-array").
 
+Encontrado el 2026-12-17 (UC), comunicado al autor y **no reproducido** en MATLAB (pendiente de su
+decisión):
+
+- UC con un solo estado (por ejemplo, rw/none/arma(0,0) o rw/none/none, en series anuales o
+  mensuales): `a` y `P` salen como matrices n × 1 sin `ts`. En `UCcommand` (`R/UCestim.R`),
+  `sys$a[, 1 : nNames]` con un solo nombre da un vector y `matrix(sys$a, length(sys$a), 1)`
+  le quita las fechas. Con dos o más estados son `ts`. MATLAB devuelve siempre un `timetable`
+  (si `y` tiene fechas). Ninguna prueba usa un modelo de un solo estado.
+
 ## Referencias y pruebas
 
 - `UComp7/reference/make_reference.R` carga el paquete actual con `devtools::load_all()` y escribe
@@ -449,6 +469,23 @@ reproducidos tal cual en MATLAB (las referencias son las de R):
   escrito en la prueba. Se ejecutan con `matlab -batch "run_tests"` desde `MATLAB/`.
 - En macOS y Linux el optimizador puede terminar en puntos ligeramente distintos (otro
   compilador, otra BLAS): si alguna prueba falla solo allí, se estudia antes de relajar nada.
+- Cambios tras la tercera ejecución de GitHub Actions (2026-12-17, visto bueno del autor: «sí, haz
+  los tres cambios en las pruebas»; ver «Distribución»):
+  1. No se compara el criterio de parada del optimizador: `tests/helpers/stop_text.m` cambia
+     "Gradient convergence", "Function convergence" y "Parameter convergence" por "convergence"
+     en `expect_text` y en `estimOk` y `hidden.estimOk` de UC. Sí se compara "Unable to decrease
+     objective function" y el resto de la tabla.
+  2. Tolerancias que se excedían por poco, subidas solo en la llamada que falla y con el motivo
+     escrito en la prueba (ver ETS, TETS y UC).
+  3. Los casos que acababan en óptimos locales distintos se sustituyen por otros bien
+     condicionados (ver TETS y UC). Para elegirlos se perturba la serie con un ruido relativo de
+     1e-10 (cinco semillas; en TETS se vuelve a recortar en los límites) y se mira en R la
+     dispersión de la log-verosimilitud, de `p` y de `yForV`: los sustitutos se mueven menos de
+     1e-6 en la log-verosimilitud (1e-4 en UC), y los descartados entre 0.45 y 27.6. La prueba es
+     conservadora: la identificación de log(`ipi`) censurada abajo y arriba se mueve 15.2 y pasa en
+     las tres plataformas.
+  Se regeneraron con R `tets` y `uc` y cambiaron 7 referencias: `tets_both`, `tets_lower`,
+  `uc_annual`, `uc_forecast`, `uc_methods`, `uc_steps` y `uc_tsdiag`.
 - `Rscript reference/make_reference.R [temas]` desde `UComp7` (temas: `data`, `ets`…). Los datos
   se escriben en `reference/data/*.csv` (fecha del primer día del periodo y valor con 17 cifras)
   y `buildtool sync` los copia a `MATLAB/data/`, igual que el núcleo.
@@ -506,8 +543,9 @@ reproducidos tal cual en MATLAB (las referencias son las de R):
   - Ejemplos de la ayuda: los de R (sin censura, así que dan objetos `ETS`); en `TETS` se añade
     uno con censura, con un límite fijo (6), porque `quantile` es de la Statistics Toolbox.
 - Casos (`reference/tets_*.json`): los ejemplos de la ayuda (sin censura), censura abajo en el
-  cuantil 15 (identificación, MNM, y ANA de `airpas`), abajo y arriba (cuantiles 15 y 90:
-  identificación de log(`ipi`), MAdM, y ANA de `airpas`), los cuatro pasos por separado y
+  cuantil 15 (identificación, MNM, y ANM de `airpas`, también en los métodos), abajo y arriba
+  (cuantiles 15 y 90: identificación de log(`ipi`), MAdM, y MNM de `airpas`; hasta el
+  2026-12-17, ANA en vez de ANM y MNM), los cuatro pasos por separado y
   `TETSforecast` (log(`gdp`) censurada abajo, MAdA), `TETSsetup` sin censura (da `ETS`), vector
   numérico con `s` y `Ymin` variable en el tiempo (identificación), `forIntervals`, `bic`,
   límites y `p0` con σ² (cinco valores), variables exógenas, ausentes, *bootstrap* y los mensajes
@@ -526,7 +564,16 @@ reproducidos tal cual en MATLAB (las referencias son las de R):
   estados estacionales iniciales se desplazan todos 0.0028 y el nivel lo compensa (3.9896 frente
   a 3.9924), con los mismos criterios (7 cifras) y predicciones (4e-8). Se subió su tolerancia de
   `p` a 3e-3, con el motivo en la prueba.
+- En GitHub Actions (R2022b, R2023b; 2026-12-17), con el motivo en cada prueba: `test_forecast`
+  (MAdA de log(`gdp`), β y γ en su límite, como en ETS), `p` a 5e-4; `test_options`, AAdA con
+  `forIntervals`, `p` a 3e-3 y la tabla a 5e-4 absoluto; la identificación de `test_both`,
+  predicciones a 5e-4.
 - Casos descartados por mal condicionados (mismo fenómeno que los dos de ETS de la fase 2):
+  - ANA de `airpas` censurada abajo (`test_lower` y `test_methods`) y abajo y arriba
+    (`test_both`), descartados el 2026-12-17: en R2022b y R2023b acaban en otros óptimos locales
+    (−4675.34 frente a −4647.70 de R; −4302.19 frente a −4305.12), y con la serie perturbada en
+    1e-10 la log-verosimilitud de R se mueve 27.6 y 2.9. Se sustituyeron por ANM (abajo) y MNM
+    (abajo y arriba), que se mueven 1e-7.
   - AAA de `airpas` censurada abajo y abajo y arriba (19 parámetros). Las trazas del optimizador
     se separan en la iteración 2 (68.557 frente a 68.677) y acaban en óptimos locales distintos
     (−4678.3 en R, −4671.9 en MATLAB; −4305.1 y −4302.1).
@@ -574,7 +621,8 @@ reproducidos tal cual en MATLAB (las referencias son las de R):
 - Casos (`reference/uc_*.json`): los ejemplos de la ayuda (con log(`airpas`)), `UCsetup` y cada
   verbo por separado, los métodos (`logLik`, `AIC`, `BIC`, `coef`, `residuals`, `fitted`,
   `predict` con `level`, `n.ahead` y `newdata`), los números de `tsdiag`, vector numérico con
-  `periods`, `UCdisturb` de un vector numérico, serie anual, variables exógenas, ausentes al
+  `periods`, `UCdisturb` de un vector numérico, serie anual (llt/none/none de log(`USgdp`)
+  anual), variables exógenas, ausentes al
   principio y en medio, Box-Cox estimado, ciclo con periodo estimado, *outliers*, ARMA,
   `bic`, `stepwise` con `tTest`, `trendOptions`, `UChp` y los mensajes de error. `uc_ref`
   guarda todos los campos del objeto con sus nombres, fechas y la tabla impresa, y `expect_uc`
@@ -590,7 +638,20 @@ reproducidos tal cual en MATLAB (las referencias son las de R):
   llt/equal de log(`airpas`): −6.86 en MATLAB y −8.23 en R, una varianza de 5e-8 con |T| = 0).
   En el ciclo con periodo estimado no se compara `covp` (inversa de una hessiana numérica: sus
   términos del ciclo difieren en un factor 2 con los mismos parámetros a 1e-4).
+- Desde el 2026-12-17, con el motivo en cada prueba: en `test_missing` la tabla a 5e-3 relativo
+  (Q(1) 1.5497 frente a 1.5539 en R2022b) y en `test_tsdiag` la ACF de las innovaciones con la
+  tolerancia de los componentes, 1e-3 (1.6e-4 con rw/equal).
 - Casos descartados:
+  - llt/equal/arma(0,0) de log(`airpas`) en `test_forecast`, `test_steps`, `test_methods` y
+    `test_tsdiag` (2026-12-17): en R2022b y R2023b acaba en otros óptimos (39.486 frente a 40.143;
+    deja varianzas de 1e-6 donde R las lleva a 0) y con la serie perturbada en 1e-10 la
+    log-verosimilitud de R se mueve 0.45. Se sustituyó por rw/equal/arma(0,0) (7e-5).
+  - Serie anual (2026-12-17): la identificación (dt/none/none/none en R; dt/none/none/arma(0,0),
+    167.42 frente a 166.60, en R2022b) se mueve 3.3 con la perturbación. rw/none/arma(0,0) está
+    bien condicionado, pero tiene un solo estado y R devuelve entonces `a` y `P` sin `ts` (ver
+    «Posibles errores de R»). En llt/none/arma(0,0) la varianza del irregular está en su límite
+    (5.8e-9 en R, fijada a 0 en MATLAB, con una línea más en la tabla). Se usa llt/none/none
+    (7e-7).
   - llt/different/arma(0,0) de log(`airpas`), el ejemplo de la ayuda: R y MATLAB acaban en
     óptimos locales distintos (log-verosimilitud 40.14 y 40.43). Se sustituyó por
     rw/different/arma(0,0), que coincide.
@@ -770,3 +831,40 @@ autor; ejecución 50006533416, cancelada a los 25 min):
 - Los trabajos tienen ahora un tiempo máximo (`timeout-minutes`: 45 en `mex` y `test`, 30 en
   `toolbox`). `expect_ref`, cuando falla, escribe los valores de MATLAB y de R (todos si son 8 o
   menos; si no, los 8 de mayor diferencia), para poder diagnosticar desde el registro.
+
+Segunda ejecución (50011627375):
+
+- **Windows**: enlaza y pasan las pruebas de ETS salvo `test_short`, pero MATLAB se cae en
+  `test_examples` (violación de acceso en el `MSVCP140.dll` de MATLAB R2022b, llamado desde el MEX).
+  Es el cambio de `std::mutex` de Visual Studio 2022 17.10 (constructor `constexpr`), que falla con
+  un `MSVCP140.dll` anterior; R2026b trae uno nuevo y aquí no pasa. Arreglo: `buildMex` compila en
+  Windows con `-D_DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR`, la solución de Microsoft.
+- **Linux**: con `-static-libstdc++` sigue pidiendo `GLIBCXX_3.4.29`: las opciones de `mex` enlazan
+  con `-lstdc++`, que se resuelve con la biblioteca compartida antes que la estática que añade
+  `-static-libstdc++` al final. Arreglo: `buildMex` pasa a `mex` como fichero de entrada el
+  `libstdc++.a` del compilador (`<CompilerExecutable> -print-file-name=libstdc++.a`), que va
+  antes que las bibliotecas de `mex`.
+- **`test_ets/test_short`** (AAA con 15 datos mensuales, Holt-Winters) falla igual en Windows
+  (R2022b) y en macOS (R2023b), con los mismos números: α en 1 (0.99999997 frente a 0.99999993 en
+  R) y suma de cuadrados plana; β difiere 4e-6 y `truep`, `p`, `v` e `yForV` hasta 7e-6 de media.
+  Tolerancia de esa llamada a 1e-5, con el motivo en la prueba.
+- **macOS**: el optimizador acaba en otros óptimos locales (no es redondeo):
+  `test_tets/test_lower` (ANA de `airpas` censurada abajo) −4675.34 frente a −4647.70 de R (peor);
+  `test_tets/test_both` −4302.19 frente a −4305.12 (mejor); `test_uc/test_forecast` y
+  `test_steps` 39.486 frente a 40.143 (peor; macOS deja varianzas de 1e-6 donde R las lleva a 0).
+  Pendiente de saber si depende de macOS o de la versión de MATLAB: en Windows no llegaron a
+  ejecutarse por la caída.
+
+Tercera ejecución (50013510310):
+
+- Windows y Linux (R2022b) compilan, cargan el MEX y ejecutan todas las pruebas; macOS (R2023b)
+  también. Los dos arreglos de la segunda ejecución funcionan.
+- Fallan pruebas en las tres plataformas, todas por el optimizador y de tres tipos: el criterio de
+  parada (`Parameter` o `Function convergence` en lugar de `Function` o `Gradient convergence`:
+  `test_tets/test_bootstrap`, `test_uc/test_options`), tolerancias excedidas por poco
+  (`test_tets/test_forecast` y `test_options`; en UC, Q(1) 1.5497 frente a 1.5539 en
+  `test_missing`) y óptimos locales distintos (ANA censurada de TETS en `test_lower`, `test_both`
+  y `test_methods`; llt/equal de UC en `test_forecast`, `test_steps`, `test_methods` y
+  `test_tsdiag`; la identificación anual de `test_annual`). Los óptimos dependen de la versión
+  de MATLAB (su BLAS), no de macOS: Windows R2022b falla en los mismos casos de TETS.
+- Arreglo: los tres cambios de las pruebas (ver «Referencias y pruebas»). Con R2026b pasan las 62.

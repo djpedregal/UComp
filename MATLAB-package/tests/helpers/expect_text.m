@@ -23,8 +23,9 @@ arguments
     abstol (1, 1) double = 0
     msg (1, 1) string = ""
 end
-actual = actual(:);
-expected = expected(:);
+% (the stopping criterion of the optimizer is not compared: stop_text)
+actual = stop_text(actual(:));
+expected = stop_text(expected(:));
 tc.verifyEqual(numel(actual), numel(expected), msg + " (number of lines)");
 if numel(actual) ~= numel(expected)
     return

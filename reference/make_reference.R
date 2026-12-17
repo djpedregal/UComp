@@ -163,14 +163,18 @@ if ("tets" %in% topics) {
     # are ill-conditioned (R and MATLAB stop at different points with the
     # same likelihood, or at different local optima: MATLAB/DESIGN.md):
     # AAA of ylo and ylh, the identification of ylh (MAdM: the scale between
-    # level and seasonal is not identified)
+    # level and seasonal is not identified), and ANA of ylo and ylh (additive
+    # seasonality in a multiplicative series: other MATLAB releases stop at
+    # other local optima, -4683.8 and -4675.3 for -4647.7 in R). The fixed
+    # models are ANM of ylo and MNM of ylh, whose optimum does not move when
+    # the series is perturbed (relative 1e-10)
     li <- log(ipi)
     qi <- as.numeric(quantile(li, 0.15))
     hii <- as.numeric(quantile(li, 0.9))
     ref(list(auto = tets_ref(TETS(ylo, Ymin = q)),
-             ana = tets_ref(TETS(ylo, model = "ANA", Ymin = q))), "tets_lower")
+             anm = tets_ref(TETS(ylo, model = "ANM", Ymin = q))), "tets_lower")
     ref(list(auto = tets_ref(TETS(pmin(pmax(li, qi), hii), Ymin = qi, Ymax = hii)),
-             ana = tets_ref(TETS(ylh, model = "ANA", Ymin = q, Ymax = hi))), "tets_both")
+             mnm = tets_ref(TETS(ylh, model = "MNM", Ymin = q, Ymax = hi))), "tets_both")
 
     # TETSsetup, then TETSestim, TETSvalidate and TETScomponents one by one,
     # and TETSforecast
@@ -251,10 +255,14 @@ if ("uc" %in% topics) {
     # The help example is llt/different/arma(0,0): R and MATLAB stop at different
     # local optima (40.14 and 40.43), so rw/different/arma(0,0) is used instead
     ref(uc_ref(UC(la, model = "rw/different/arma(0,0)")), "uc_model"); tm("model")
-    ref(list(forecast = uc_ref(UCforecast(la, model = "llt/equal/arma(0,0)"))), "uc_forecast"); tm("forecast")
+    # llt/equal/arma(0,0) is not used in forecast, steps, methods and tsdiag:
+    # its slope variance goes to zero on a flat likelihood, and other MATLAB
+    # releases stop elsewhere (39.49 for 40.14 in R); rw/equal/arma(0,0) does
+    # not move when the series is perturbed (relative 1e-10)
+    ref(list(forecast = uc_ref(UCforecast(la, model = "rw/equal/arma(0,0)"))), "uc_forecast"); tm("forecast")
 
     # UCsetup, then each verb on the estimated model
-    m0 <- UCsetup(la, model = "llt/equal/arma(0,0)")
+    m0 <- UCsetup(la, model = "rw/equal/arma(0,0)")
     m1 <- UCestim(m0)
     ref(list(setup = uc_ref(m0, FALSE), estim = uc_ref(m1, FALSE),
              validate = uc_ref(UCvalidate(m1, FALSE), FALSE),
@@ -265,7 +273,7 @@ if ("uc" %in% topics) {
              validate_text = capture.output(invisible(UCvalidate(m1)))), "uc_steps"); tm("steps")
 
     # Methods
-    mu <- UC(la, model = "llt/equal/arma(0,0)")
+    mu <- UC(la, model = "rw/equal/arma(0,0)")
     ll <- logLik(mu)
     ref(list(logLik = as.numeric(ll), df = attr(ll, "df"), nobs = attr(ll, "nobs"),
              AIC = AIC(mu), BIC = BIC(mu), coef = coef(mu), coef_estim = coef(m1),
@@ -301,8 +309,13 @@ if ("uc" %in% topics) {
         wn <<- c(wn, conditionMessage(w)); invokeRestart("muffleWarning")})
     ref(list(eta = dn$eta, eps = dn$eps, warning = wn), "uc_disturb_numeric"); tm("disturb numeric")
 
-    # Annual series (periods = 1)
-    ref(uc_ref(UC(log(aggregate(USgdp, nfrequency = 1)))), "uc_annual"); tm("annual")
+    # Annual series (periods = 1), with a fixed model: the identification
+    # (dt/none/none/none in R) chooses dt/none/none/arma(0,0) in other MATLAB
+    # releases (167.42 for 166.60), and llt/none/none does not move when
+    # the series is perturbed (relative 1e-10); rw/none/arma(0,0) neither, but
+    # with a single state R returns a and P as matrices without ts, and in
+    # llt/none/arma(0,0) the irregular variance is on its bound (0 in MATLAB)
+    ref(uc_ref(UC(log(aggregate(USgdp, nfrequency = 1)), model = "llt/none/none")), "uc_annual"); tm("annual")
 
     # Inputs: a step from observation 150 with future values (h from u)
     ls <- log(sales)
