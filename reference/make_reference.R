@@ -333,7 +333,10 @@ if ("uc" %in% topics) {
                                 lambda = NULL)),
              cycle = uc_ref(UC(log(USgdp), model = "llt/-20/none/arma(0,0)")),
              outlier = uc_ref(UC(yna, model = "llt/equal/arma(0,0)", outlier = 4)),
-             arma = uc_ref(UC(log(gdp), model = "llt/equal/?", arma = TRUE)),
+             # log(gdp) with llt/equal/? ends in another optimum in MATLAB R2026b
+             # with the MEX of R2022b (224.00 for 224.36); log(ipi) with
+             # rw/equal/? (arma(1,1)) does not move when the series is perturbed
+             arma = uc_ref(UC(log(ipi), model = "rw/equal/?", arma = TRUE)),
              # log(gdp) stops with "Gradient convergence" in R and "Function
              # convergence" in MATLAB at the same optimum: log(USgdp) instead
              bic = uc_ref(UC(log(USgdp), criterion = "bic")),

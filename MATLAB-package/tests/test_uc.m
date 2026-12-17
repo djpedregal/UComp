@@ -203,7 +203,9 @@ tolc.covp = Inf;
 expect_uc(tc, UC(logy(load_data("USgdp")), model="llt/-20/none/arma(0,0)"), r.cycle, tolc);
 expect_uc(tc, UC(yna(), model="llt/equal/arma(0,0)", outlier=4), r.outlier, tol);
 g = logy(load_data("gdp"));
-expect_uc(tc, UC(g, model="llt/equal/?", arma=true), r.arma, tol);
+% Not log(gdp) with llt/equal/?: another optimum in R2026b with the MEX of
+% R2022b (224.00 for 224.36)
+expect_uc(tc, UC(logy(load_data("ipi")), model="rw/equal/?", arma=true), r.arma, tol);
 expect_uc(tc, UC(logy(load_data("USgdp")), criterion="bic"), r.bic, tol);
 expect_uc(tc, UC(g, stepwise=true, tTest=true), r.stepwise, tol);
 expect_uc(tc, UC(g, trendOptions="rw/llt"), r.trendOptions, tol);

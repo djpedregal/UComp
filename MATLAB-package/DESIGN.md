@@ -60,7 +60,8 @@ núcleo, mediante un MEX. Solo se escriben en MATLAB las envolturas y lo que en 
   con publicarGitHub», «sí, arregla Windows e investiga macOS», «sí, haz los tres cambios en las
   pruebas»): arreglada la compilación en Windows y Linux, y las pruebas ya no dependen del criterio
   de parada ni de casos mal condicionados (ver «Distribución» y «Referencias y pruebas»). Pasan las
-  62 pruebas con R2026b; falta comprobarlo en GitHub Actions. Un posible error de R nuevo (`a` y
+  62 pruebas con R2026b y, en GitHub Actions, con los MEX y con la última versión en Linux (ver la
+  cuarta ejecución). R2021a no funciona (pendiente del autor). Un posible error de R nuevo (`a` y
   `P` sin `ts` en UC con un solo estado), pendiente del autor.
 
 ## Cómo seguir (actualizado el 2026-12-17)
@@ -76,7 +77,9 @@ siguiente sin su visto bueno.
 
 1. Qué hacer con `a` y `P` sin `ts` en UC con un solo estado (ver «Posibles errores de R»):
    dejar la divergencia, reproducirla en MATLAB o corregir R.
-2. La fase 7 (publicar la *release* y File Exchange) solo con su orden expresa. Pasos:
+2. R2021a no funciona (ver la cuarta ejecución en «Distribución»): cambiar las llamadas
+   `nombre=valor` a `table` y `timetable` y volver a probar, o subir la mínima a R2022b.
+3. La fase 7 (publicar la *release* y File Exchange) solo con su orden expresa. Pasos:
    comprobar que el flujo `MATLAB` de GitHub Actions pasa, crear la *release* (el flujo le añade
    `UComp.mltbx`) y enlazar File Exchange al repositorio.
 
@@ -485,7 +488,8 @@ decisión):
      conservadora: la identificación de log(`ipi`) censurada abajo y arriba se mueve 15.2 y pasa en
      las tres plataformas.
   Se regeneraron con R `tets` y `uc` y cambiaron 7 referencias: `tets_both`, `tets_lower`,
-  `uc_annual`, `uc_forecast`, `uc_methods`, `uc_steps` y `uc_tsdiag`.
+  `uc_annual`, `uc_forecast`, `uc_methods`, `uc_steps` y `uc_tsdiag`; tras la cuarta ejecución,
+  también `uc_options`.
 - `Rscript reference/make_reference.R [temas]` desde `UComp7` (temas: `data`, `ets`…). Los datos
   se escriben en `reference/data/*.csv` (fecha del primer día del periodo y valor con 17 cifras)
   y `buildtool sync` los copia a `MATLAB/data/`, igual que el núcleo.
@@ -522,6 +526,10 @@ decisión):
   tolerancia 1e-4. β y γ están en su límite (objetivo plano) y los estados estacionales iniciales
   se mueven con ellos (0.0351 frente a 0.0349 de R) con la misma verosimilitud (7e-9). Se subió la
   tolerancia de `p` a 1e-3 en esas tres, con el motivo en la prueba.
+- En GitHub Actions (2026-12-17), con el motivo en cada prueba: `test_short` (AAA con 15 datos,
+  Holt-Winters con α en 1) a 1e-5 en `p`, predicciones y componentes; en macOS R2026b, los
+  componentes de `test_steps` y `test_identall` a 2e-4 (1.1e-4) y `p` de `test_bic` a 2e-5
+  (1.007e-5).
 
 ### TETS (fase 3)
 
@@ -642,6 +650,9 @@ decisión):
   (Q(1) 1.5497 frente a 1.5539 en R2022b) y en `test_tsdiag` la ACF de las innovaciones con la
   tolerancia de los componentes, 1e-3 (1.6e-4 con rw/equal).
 - Casos descartados:
+  - ARMA de log(`gdp`) con llt/equal/? en `test_options` (2026-12-17): otro óptimo en Windows
+    R2026b con el MEX de R2022b (224.00 frente a 224.36). Se sustituyó por log(`ipi`) con
+    rw/equal/? (arma(1,1)).
   - llt/equal/arma(0,0) de log(`airpas`) en `test_forecast`, `test_steps`, `test_methods` y
     `test_tsdiag` (2026-12-17): en R2022b y R2023b acaba en otros óptimos (39.486 frente a 40.143;
     deja varianzas de 1e-6 donde R las lleva a 0) y con la serie perturbada en 1e-10 la
@@ -868,3 +879,24 @@ Tercera ejecución (50013510310):
   `test_tsdiag`; la identificación anual de `test_annual`). Los óptimos dependen de la versión
   de MATLAB (su BLAS), no de macOS: Windows R2022b falla en los mismos casos de TETS.
 - Arreglo: los tres cambios de las pruebas (ver «Referencias y pruebas»). Con R2026b pasan las 62.
+
+Cuarta ejecución (50021844481):
+
+- Los tres MEX (Windows y Linux con R2022b, macOS con R2023b) compilan y pasan las 62 pruebas, y
+  con la última versión (R2026b) las pasa Linux.
+- Windows R2026b (con el MEX de R2022b): `test_uc/test_options`, ARMA de log(`gdp`) con
+  llt/equal/?, acaba en otro óptimo (224.00 frente a 224.36). Con la serie perturbada en 1e-10,
+  la log-verosimilitud de R solo se mueve 2.5e-6, pero `yForV` 1.3e-3: la prueba de sensibilidad
+  no basta para detectarlo. Se sustituye por log(`ipi`) con rw/equal/? (identifica arma(1,1);
+  4.9e-7 y 1.6e-8), regenerando `uc_options`.
+- macOS R2026b: componentes a 1.1e-4 de R (tolerancia 1e-4) en `test_ets/test_steps` y
+  `test_identall` (MAdA de log(`gdp`), β y γ en su límite) y `p` a 1.007e-5 (1e-5) en
+  `test_bic`. Se suben a 2e-4 y 2e-5, con el motivo en la prueba.
+- **R2021a** (Windows y Linux; no paran el flujo): fallan 61 de las 62 pruebas desde la primera
+  llamada. En R2021a, los constructores de `table` y `timetable` no aceptan la sintaxis
+  `nombre=valor` (`timetable(..., VariableNames = name)` da "All table variables must have the
+  same number of rows": la toma por una variable más y pide `'VariableNames'` como `char`). Hay 19
+  llamadas así en 10 ficheros del paquete y puede haber más incompatibilidades detrás, que la
+  primera oculta. Decisión del autor: cambiar esas llamadas a la sintaxis `'Nombre', valor` y
+  volver a probar, o subir la versión mínima a R2022b (la de los MEX). Hasta entonces, la versión
+  mínima declarada (R2021a) no es cierta.

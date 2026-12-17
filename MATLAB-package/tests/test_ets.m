@@ -56,7 +56,7 @@ r = read_ref(ref_file("ets_steps"));
 tol = table_tol();
 tol.par = 1e-3;     % as test_forecast (same model)
 tol.fore = 1e-4;
-tol.comp = 1e-4;
+tol.comp = 2e-4;    % 1.1e-4 in macOS (R2026b)
 m0 = ETSsetup(logy(load_data("gdp")));
 expect_ets(tc, m0, r.setup);
 tc.verifyEmpty(m0.p);
@@ -111,7 +111,7 @@ end
 function test_bic(tc)
 % Identifies MNA; gamma at its limit (flat objective in it)
 tol = table_tol();
-tol.par = 1e-5;
+tol.par = 2e-5;     % 1.007e-5 in macOS (R2026b)
 tol.fore = 1e-5;
 tol.comp = 1e-5;
 expect_ets(tc, ETS(logy(load_data("gdp")), criterion="bic"), read_ref(ref_file("ets_bic")), tol);
@@ -122,7 +122,7 @@ function test_identall(tc)
 tol = table_tol();
 tol.par = 1e-3;
 tol.fore = 1e-4;
-tol.comp = 1e-4;
+tol.comp = 2e-4;    % 1.1e-4 in macOS (R2026b)
 expect_ets(tc, ETS(logy(load_data("gdp")), identAll=true), read_ref(ref_file("ets_identall")), tol);
 end
 
