@@ -1,0 +1,67 @@
+[build-system]
+requires = ["scikit-build-core>=0.10", "pybind11>=3.0"]   # pybind11 3.0: Python 3.14
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "UComp"
+version = "7.0.0"
+description = "Automatic UC, ETS and TETS time series models"
+readme = "README.md"
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
+authors = [{ name = "Diego J. Pedregal", email = "diego.pedregal@uclm.es" }]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: C++",
+    "Topic :: Scientific/Engineering :: Mathematics",
+]
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24", "scipy>=1.10", "pandas>=2.0", "matplotlib>=3.7"]
+
+[project.urls]
+Homepage = "https://github.com/djpedregal/UComp"
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[tool.scikit-build]
+wheel.packages = ["src/UComp"]
+build.verbose = true
+# not in the sdist: development files, the tests, the design notes and the local
+# instructions file (C*.md)
+sdist.exclude = ["dev/", "tests/", ".pytest_cache/", "C*.md", "DESIGN.md"]
+sdist.include = ["cpp/armadillo/"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"
+
+[tool.cibuildwheel]
+build = "cp310-* cp311-* cp312-* cp313-* cp314-*"
+skip = "*-musllinux_* *_i686 *-win32"
+test-requires = "pytest"
+# the tests read the shared reference folder of the repository checkout
+test-command = "pytest {package}/tests"
+
+[tool.cibuildwheel.linux]
+# OpenBLAS inside the manylinux container (auditwheel copies it into the
+# wheel) and Armadillo into cpp/armadillo. openblas-devel is in the
+# powertools (AlmaLinux 8) or crb (AlmaLinux 9) repository, off by default.
+before-all = [
+    "dnf install -y dnf-plugins-core && (dnf config-manager --set-enabled powertools || dnf config-manager --set-enabled crb) && dnf install -y openblas-devel",
+    "/opt/python/cp312-cp312/bin/python {package}/dev/get_deps.py",
+]
+
+[tool.cibuildwheel.macos]
+# Accelerate provides BLAS and LAPACK (its LAPACK interface needs macOS 13.3)
+before-all = "python3 {package}/dev/get_deps.py"
+environment = { MACOSX_DEPLOYMENT_TARGET = "13.3" }
+
+[tool.cibuildwheel.windows]
+# Armadillo and the OpenBLAS release (cpp/openblas). The workflow sets
+# OPENBLAS_DIR and the repair command (delvewheel copies the DLL into the
+# wheel) with absolute paths.
+before-all = "python {package}/dev/get_deps.py --openblas"
+

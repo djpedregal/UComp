@@ -63,22 +63,26 @@ núcleo, mediante un MEX. Solo se escriben en MATLAB las envolturas y lo que en 
   62 pruebas con R2026b y el flujo de GitHub Actions pasa entero (sexta ejecución, ver
   «Distribución»). R2021a no funciona y la mínima pasa a R2022b (el autor: «sube la mínima a
   R2022b y deja la divergencia»); `a` y `P` sin `ts` en UC con un solo estado, que da R, queda
-  como divergencia. Sin subir aún.
+  como divergencia. Subido (ejecución 50034775106, pasa entera).
+
+- 2026-12-17. Fase 7 (orden del autor: «súbelo con publicarGitHub. Haz todo lo que necesites para
+  subirlo a github y file exchange conectando con el github»): *release* `v7.0.0` de GitHub
+  (https://github.com/djpedregal/UComp/releases/tag/v7.0.0) con `UComp.mltbx` adjunto al
+  crearla (ver «Distribución»). Falta enlazar File Exchange, que necesita la cuenta de MathWorks
+  del autor en el navegador.
 
 ## Cómo seguir (actualizado el 2026-12-17)
 
 Se trabaja por fases: al terminar cada una se informa al autor (en español) y no se empieza la
 siguiente sin su visto bueno.
 
-**Pendiente del autor**:
+**Pendiente del autor**: enlazar File Exchange al repositorio (pasos en «Distribución», «Fase 7»)
+y comprobar que la página de File Exchange ofrece `UComp.mltbx`.
 
-1. Subir con `publicarGitHub("mensaje")` el cambio de la mínima a R2022b (no se ha subido) y
-   comprobar que el flujo `MATLAB` sigue pasando.
-2. La fase 7 (publicar la *release* y File Exchange) solo con su orden expresa. Pasos:
-   comprobar que el flujo `MATLAB` de GitHub Actions pasa, crear la *release* (el flujo le añade
-   `UComp.mltbx`) y enlazar File Exchange al repositorio.
-
-**Después**: fase 7 según la tabla de fases.
+**Versiones siguientes**: cambiar la versión en `Contents.m` (y `DESCRIPTION` y `ChangeLog` en R),
+`publicarGitHub("mensaje")`, comprobar el flujo y publicar una *release* nueva en GitHub (mejor
+con el `.mltbx` de la ejecución del flujo adjunto al crearla, como la 7.0.0); File Exchange la
+toma sola.
 
 **Comandos** (desde Git Bash). Hay dos máquinas:
 
@@ -137,7 +141,7 @@ siguiente sin su visto bueno.
 | 4 | UC | hecha |
 | 5 | Box-Cox, `Accuracy`, `slide`, `plotSlide` y diagnóstico | hecha |
 | 6 | `Contents.m`, README, `.mltbx`, GitHub Actions y ampliación de `publicarGitHub()` (la ayuda de cada función se escribe en su fase, traducida de su `.Rd`) | hecha |
-| 7 | Publicación (GitHub *release* y File Exchange), solo con orden expresa del autor | |
+| 7 | Publicación (GitHub *release* y File Exchange), solo con orden expresa del autor | *release* hecha; falta File Exchange |
 
 ## Reglas de trabajo
 
@@ -910,3 +914,24 @@ Cuarta ejecución (50021844481):
 Sexta ejecución (50027392037): **el flujo pasa**. Los tres MEX compilan y pasan las 62 pruebas, las
 pruebas con la última versión pasan en las tres plataformas y se genera `UComp.mltbx`. Solo fallan
 las de R2021a (no paran el flujo; pendiente del autor).
+
+### Fase 7 (2026-12-17)
+
+- Subido el cambio de la mínima a R2022b; la ejecución 50034775106 del flujo pasa entera (tres
+  MEX, pruebas con la última versión en las tres plataformas y `UComp.mltbx`).
+- `UComp.mltbx` de esa ejecución (6.7 MB): los tres MEX, `data/`, `src/` con Armadillo y su
+  licencia, versión 7.0.0, R2022b a la última y todas las plataformas. Abierto en una carpeta
+  temporal (sin instalarlo) y llamado desde otra: ETS y UC funcionan con su MEX de Windows.
+- *Release* `v7.0.0` creada con `gh release create` sobre el commit f2adeac, con `UComp.mltbx`
+  adjunto desde el principio (para que File Exchange no la lea sin él) y las notas de la versión
+  (MATLAB y los cambios de R del `ChangeLog`). Su publicación lanza el flujo, que vuelve a
+  compilar y sustituye el fichero (`gh release upload --clobber`).
+- File Exchange: se enlaza desde la web con la cuenta de MathWorks del autor, que solo puede hacer
+  él (autorizar a MathWorks en GitHub):
+  1. En File Exchange, «Publish your code» y la opción de enlazar un repositorio de GitHub;
+     autorizar la aplicación de MathWorks en GitHub (acceso a `djpedregal/UComp`).
+  2. Elegir el repositorio y que se publique con las *releases* de GitHub (no con la rama).
+  3. Título, resumen, descripción, etiquetas e imagen (`logo_UComp.png`). La licencia es la del
+     repositorio (GPL-3).
+  4. Comprobar que la página ofrece `UComp.mltbx` (y no un zip del repositorio) y que la versión es
+     7.0.0.

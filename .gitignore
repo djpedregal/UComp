@@ -16,3 +16,14 @@ Rplots.pdf
 # Build outputs
 *.tar.gz
 *.Rcheck/
+
+# Python
+*.pyd
+__pycache__/
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+wheelhouse/
+Python-package/cpp/armadillo/
+Python-package/cpp/openblas/

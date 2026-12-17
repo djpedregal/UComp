@@ -27,9 +27,13 @@ este documento no se cambia por iniciativa propia: se pregunta antes.
 - `MATLAB/` es la versión MATLAB (fuera del paquete R: `^MATLAB$` en `.Rbuildignore`). Sus
   decisiones, su estado y cómo seguir están en `MATLAB/DESIGN.md`; usa el núcleo C++ de `src/`
   sin cambios.
+- `Python/` es la versión Python (fuera del paquete R: `^Python$` en `.Rbuildignore`), igual que
+  la de MATLAB: decisiones, estado y cómo seguir en `Python/DESIGN.md`; usa el núcleo C++ de
+  `src/` sin cambios y las referencias de `reference/`.
 - `reference/` (fuera del paquete R: `^reference$`) guarda los resultados de referencia que escribe
-  el paquete R para las pruebas de la versión MATLAB (`Rscript reference/make_reference.R`) y los
-  datos en CSV. Se regenera tras cualquier cambio en `R/` o `src/`.
+  el paquete R para las pruebas de las versiones MATLAB y Python
+  (`Rscript reference/make_reference.R`) y los datos en CSV. Se regenera tras cualquier cambio en
+  `R/` o `src/`.
 - `NAMESPACE`, `man/`, `R/RcppExports.R` y `src/RcppExports.cpp` se regeneran
   (`devtools::document()`, `Rcpp::compileAttributes()`), nunca se editan a mano.
 

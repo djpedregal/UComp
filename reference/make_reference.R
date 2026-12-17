@@ -23,7 +23,7 @@ source("reference/ref_json.R")
 
 topics <- commandArgs(trailingOnly = TRUE)
 if (length(topics) == 0)
-    topics <- c("data", "ets", "tets", "uc", "tools")
+    topics <- c("data", "ets", "tets", "uc", "tools", "core")
 ref <- function(x, name) save_ref(x, file.path("reference", paste0(name, ".json")))
 
 # Error message of an expression (NULL if there is no error)
@@ -500,4 +500,36 @@ if ("tools" %in% topics) {
              tests_model_s = tests(m, avoid = 4)),
         "tools_diag"); tm("diagnostics")
     invisible(dev.off())
+}
+
+# ---- core -------------------------------------------------------------------
+# Direct calls to the C++ core (ETSc, TETSc and UCompC), for the first phase of
+# a new front end (Python): the exact arguments that the R functions pass to
+# the core and what it returns, captured by wrapping the three functions in the
+# namespace while an R function runs. Well-conditioned cases only.
+if ("core" %in% topics) {
+    capture <- function(fun, expr) {
+        ns <- asNamespace("UComp")
+        orig <- get(fun, envir = ns)
+        calls <- list()
+        wrapper <- function(...) {
+            out <- orig(...)
+            calls[[length(calls) + 1]] <<- list(args = list(...), out = out)
+            out
+        }
+        unlockBinding(fun, ns)
+        assign(fun, wrapper, envir = ns)
+        on.exit({assign(fun, orig, envir = ns); lockBinding(fun, ns)})
+        force(expr)
+        calls[[length(calls)]]   # the last call
+    }
+    q <- as.numeric(quantile(airpas, 0.15))
+    ref(list(
+        ets_mam = capture("ETSc", ETSvalidate(ETSsetup(airpas, model = "MAM"))),
+        ets_ident = capture("ETSc", ETSvalidate(ETSsetup(log(gdp)))),
+        ets_components = capture("ETSc", ETScomponents(ETSsetup(airpas, model = "MAM"))),
+        ets_error = capture("ETSc", err_msg(ETSestim(ETSsetup(airpas, model = "MXM")))),
+        tets_mnm = capture("TETSc", TETSvalidate(TETSsetup(pmax(airpas, q), model = "MNM", Ymin = q))),
+        uc_rw = capture("UCompC", UC(log(airpas), model = "rw/equal/arma(0,0)"))),
+        "core_calls")
 }
