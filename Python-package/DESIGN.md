@@ -23,7 +23,7 @@ fases, mismas referencias, mismas decisiones donde el lenguaje no obliga a otra 
   decisiones del autor, inventario, este documento y el entorno virtual `D:/dev/ucomp-venv`.
 - 2026-12-17. Fase 1 hecha (visto bueno del autor: «sí, sigue con la fase 1 de Python»; subida
   con su permiso: «sí, súbelo con publicarGitHub»): el enlace compila con MSVC, GCC y Clang y
-  reproduce a R; los 25 *wheels* (CPython 3.10 a 3.14 en Linux x86_64, Windows x64 y macOS arm64
+  reproduce a R; los 20 *wheels* (CPython 3.10 a 3.14 en Linux x86_64, Windows x64 y macOS arm64
   y x86_64) y el *sdist* se construyen en GitHub Actions y pasan las pruebas (ver «Fase 1:
   hecho»).
 - 2026-12-18. Fase 2 hecha (visto bueno del autor: «sí, empieza la fase 2 de Python»): clase
@@ -51,39 +51,54 @@ fases, mismas referencias, mismas decisiones donde el lenguaje no obliga a otra 
   `pyproject.toml` completo, licencias de lo que llevan las *wheels*, macOS 11 como versión
   mínima, prueba con las versiones mínimas de las dependencias en GitHub Actions, *sdist* y
   *wheel* de Windows construidos aquí, comprobados con `twine` y probados instalados en un
-  entorno limpio (pasan las 128). Falta la ejecución en GitHub Actions, que llegará con la
-  próxima publicación (ver «Fase 6: hecho»).
+  entorno limpio (pasan las 128). En GitHub Actions pasa entero tras cinco subidas con
+  correcciones de las pruebas (ver «Fase 6: hecho»).
+- 2026-12-18. Fase 7 empezada (visto bueno del autor: «sí, empieza la fase 7»): trabajo de
+  publicación en el flujo, sin subir (ver «Cómo seguir»).
 
 ## Cómo seguir (actualizado el 2026-12-18)
 
 Se trabaja por fases: al terminar cada una se informa al autor (en español) y no se empieza la
 siguiente sin su visto bueno.
 
-**Siguiente**: fase 7 (publicación), solo con orden expresa del autor, en este orden:
+**En curso**: fase 7 (publicación; visto bueno del autor: «sí, empieza la fase 7»). Publicar
+solo con orden expresa del autor, en este orden:
 
-1. Subir a GitHub con `publicarGitHub("mensaje")` (con su permiso) y comprobar que el flujo
-   `Python` pasa: 25 *wheels* con las 128 pruebas, versiones mínimas de las dependencias
-   (nuevo, nunca ejecutado) y *sdist*. Si falla lo de las versiones mínimas, subir las cotas de
-   `pyproject.toml` a lo que funcione, no cambiar el código para versiones viejas sin
-   preguntar. Lo mismo con macOS 11 como versión mínima (nuevo).
-2. Publicación de confianza (*trusted publishing*): el autor añade en PyPI (proyecto `UComp`,
-   ya suyo por la 1.1.7) y en TestPyPI el publicador de GitHub (repositorio
-   `djpedregal/UComp`, flujo `python.yml`, entorno `pypi` o `testpypi`). Añadir al flujo los
-   trabajos de publicación (con `workflow_dispatch` y la elección del destino), sin
-   contraseñas.
-3. TestPyPI, instalar desde allí en un entorno limpio y probar; después PyPI, y en el
-   repositorio la etiqueta o *release* que decida el autor.
+1. Hecho aquí, sin subir: trabajo `publish` en `github/.github/workflows/python.yml`. Solo corre
+   lanzado a mano (*Actions → Python → Run workflow*, o `gh workflow run python.yml -f
+   target=testpypi`) en `master`, con `target` `testpypi` o `pypi` (por defecto `none`: solo
+   compila y prueba); necesita que pasen `wheels`, `oldest` y `sdist`; reúne las 20 *wheels* y el
+   *sdist* de esa misma ejecución, comprueba que son 20 + 1 de una sola versión y los sube con
+   `pypa/gh-action-pypi-publish` por publicación de confianza (entorno de GitHub `testpypi` o
+   `pypi`, permiso `id-token: write`, sin contraseñas). En un *push* no se ejecuta
+   (`inputs.target` vacío).
+2. Del autor (una vez): en PyPI, proyecto `UComp` → *Manage* → *Publishing*, publicador de
+   GitHub (propietario `djpedregal`, repositorio `UComp`, flujo `python.yml`, entorno `pypi`).
+   En TestPyPI (cuenta aparte; `UComp` no existe allí), *Your account* → *Publishing*,
+   publicador pendiente con nombre de proyecto `UComp`, los mismos datos y entorno `testpypi`. En
+   GitHub, *Settings → Environments*: `testpypi` y `pypi`; en `pypi`, *Required reviewers* con el
+   autor y rama `master`.
+3. Subir el flujo con `publicarGitHub` (con permiso). El *push* compila y prueba, sin publicar.
+4. Lanzar con `testpypi` (con orden del autor). Instalar desde TestPyPI en un entorno limpio
+   temporal (`pip install -i https://test.pypi.org/simple/ --extra-index-url
+   https://pypi.org/simple/ UComp==7.0.0`) y pasar las pruebas desde fuera del código fuente.
+   Si hay que repetir en TestPyPI, la versión no puede ser otra vez 7.0.0 (por ejemplo,
+   7.0.0.post1 solo allí).
+5. Lanzar con `pypi` (con orden del autor; con *Required reviewers*, el autor aprueba en la
+   página de la ejecución). Comprobar la página https://pypi.org/project/UComp/ e instalar
+   desde PyPI en un entorno limpio.
+6. Etiqueta o *release* de Python en GitHub, si el autor la quiere (la `v7.0.0` es la de MATLAB;
+   por ejemplo `python-v7.0.0`).
 
-**Punto de parada (2026-12-18)**: fase 6 cerrada e informada al autor; se le pregunta si se
-empieza la fase 7 (y si se sube ya a GitHub). Al retomar:
+**Punto de parada (2026-12-18)**: fase 7 empezada: hecho el paso 1 (sin subir); el autor tiene
+que hacer el paso 2. Al retomar:
 
-- Preguntar antes de empezar la fase 7 si el autor no lo ha dicho ya.
-- Lo último subido a GitHub es el commit e672061 (2026-12-18; las fases 2 a 6 en 123f423 y
-  tres rondas de correcciones, la última el cambio de `rw/equal/arma(0,0)` de UC de log(airpas)
-  a log(ipi), que quitaba el irregular en macOS arm64). En esa cuarta subida pasan las 25 *wheels* y `MATLAB`; falla `oldest`
-  (ver «Fase 6: hecho»): fechas anuales de pandas 2.0 en una función de las pruebas (corregido
-  aquí) y la identificación de `test_lower` de TETS (quitada de la prueba por decisión del
-  autor). Las dos correcciones están sin subir.
+- Preguntar al autor si ya hizo el paso 2 y si se sube el flujo (paso 3).
+- Lo último subido a GitHub es el commit 684140c (2026-12-18; las fases 2 a 6 en 123f423 y
+  cuatro rondas de correcciones de las pruebas). Su ejecución 50280574038 del flujo `Python` pasa
+  entera: 20 *wheels*, *sdist* y versiones mínimas (ver «Fase 6: hecho»). `MATLAB` pasa con
+  e672061. Hasta la fase 6 se decía «25 *wheels*»: eran 20 (musllinux está excluido en
+  `pyproject.toml` desde la fase 1; 5 versiones de Python × 4 plataformas).
 - MATLAB: solo falta que el autor enlace File Exchange con la *release* v7.0.0 (ver
   `MATLAB/DESIGN.md`).
 - En esta máquina, `D:/dev/ucomp-venv` tiene UComp instalado en modo editable (2026-12-18), con
@@ -174,8 +189,8 @@ la fase 1: incluir LAPACK en ellos para las tres plataformas es lo que más pued
 | 3 | TETS | hecha |
 | 4 | UC | hecha |
 | 5 | Box-Cox, `Accuracy`, `slide`, `plotSlide` y diagnóstico | hecha |
-| 6 | README, `pyproject.toml` completo, *wheels* y *sdist* finales, prueba del paquete instalado en un entorno limpio, ampliación de `publicarGitHub()` | hecha (falta su ejecución en GitHub Actions) |
-| 7 | Publicación: TestPyPI y después PyPI, solo con orden expresa del autor | |
+| 6 | README, `pyproject.toml` completo, *wheels* y *sdist* finales, prueba del paquete instalado en un entorno limpio, ampliación de `publicarGitHub()` | hecha |
+| 7 | Publicación: TestPyPI y después PyPI, solo con orden expresa del autor | en curso |
 
 ## Reglas de trabajo
 
@@ -310,7 +325,7 @@ UComp7/
   - Primera (50053475997, commit 41fffed): pasan Linux, Windows y el *sdist*; en macOS falla la
     prueba de UC con log(`airpas`), con una línea más en la tabla (la varianza del irregular
     acaba en 0, ver arriba). Se cambió el caso a log(`ipi`).
-  - Segunda (50055633937, commit c074906): pasa todo. 8 pruebas en cada uno de los 25 *wheels*
+  - Segunda (50055633937, commit c074906): pasa todo. 8 pruebas en cada uno de los 20 *wheels*
     y en el *sdist*.
 - Los *wheels* (Python 3.14; los demás, casi iguales):
 
@@ -534,7 +549,7 @@ UComp7/
   5.7e-4 en media: tolerancia 2e-3 (antes 1e-4). Pasan las 128 de Python y las 15 de UC de
   MATLAB (R2026b); en MATLAB falla `test_examples` por la toolbox instalada en esta máquina
   (ver `MATLAB/DESIGN.md`, «Cómo seguir»).
-- Cuarta subida (commit e672061): pasan las 25 *wheels* (también macOS arm64), el *sdist* y el
+- Cuarta subida (commit e672061): pasan las 20 *wheels* (también macOS arm64), el *sdist* y el
   flujo `MATLAB` entero. Falla `oldest` (Python 3.10, numpy 1.24, scipy 1.10, pandas 2.0,
   matplotlib 3.7), 4 de 128:
   - `test_annual` de ETS y de UC y `test_short` de ETS: pandas anterior a 2.2 llama "A-DEC" a la
@@ -551,7 +566,12 @@ UComp7/
     El autor: «mantén el caso y quita la identificación de esa prueba». `test_lower` estima
     ahora MNM fijado y lo compara con la referencia de la identificación (`auto`), con la que
     coincide en todos los campos, tabla incluida. Solo en Python: la prueba de MATLAB (que pasa)
-    y las referencias no cambian. Sin subir.
+    y las referencias no cambian.
+- Quinta subida (commit 684140c, ejecución 50280574038): el flujo `Python` pasa entero, con las
+  20 *wheels* probadas (Linux, Windows, macOS x86_64 y arm64; Python 3.10 a 3.14), el *sdist*
+  compilado y probado en Linux y `oldest` (Python 3.10 con numpy 1.24, scipy 1.10, pandas 2.0 y
+  matplotlib 3.7). Artefactos: *wheels* de Linux 63 MB, de Windows 67 MB y de macOS 7 MB;
+  *sdist* 0.8 MB. La fase 6 queda comprobada en GitHub Actions.
 
 ## Correspondencia R → Python
 

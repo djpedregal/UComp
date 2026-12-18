@@ -10,7 +10,12 @@
 # for Python 3.10 is also tested with the oldest versions of the dependencies that
 # pyproject.toml allows.
 #
-# Publishing to (Test)PyPI is not here yet.
+# Publishing: only when run by hand (Actions > Python > Run workflow) on master with
+# target testpypi or pypi, and only if every wheel, the sdist and the oldest
+# dependencies pass. The job "publish" uploads exactly the files built and tested
+# here (20 wheels and the sdist) by trusted publishing: no passwords or tokens; PyPI
+# and TestPyPI trust this workflow in the GitHub environments "pypi" and "testpypi".
+# A version can never be uploaded twice to the same index: TestPyPI first.
 name: Python
 
 on:
@@ -27,6 +32,13 @@ on:
       - "reference/**"
       - ".github/workflows/python.yml"
   workflow_dispatch:
+    inputs:
+      target:
+        description: "Publish to (none: build and test only)"
+        required: true
+        default: none
+        type: choice
+        options: [none, testpypi, pypi]
 
 permissions:
   contents: read
@@ -111,3 +123,37 @@ jobs:
           name: sdist
           path: Python-package/dist/*.tar.gz
           if-no-files-found: error
+
+  publish:
+    # Never on push or pull_request (inputs.target is empty there)
+    name: Publish to ${{ inputs.target }}
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' &&
+      (inputs.target == 'testpypi' || inputs.target == 'pypi')
+    needs: [wheels, oldest, sdist]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: ${{ inputs.target }}
+      url: ${{ inputs.target == 'pypi' && 'https://pypi.org/project/UComp/' || 'https://test.pypi.org/project/UComp/' }}
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: wheels-*
+          path: dist
+          merge-multiple: true
+      - uses: actions/download-artifact@v7
+        with:
+          name: sdist
+          path: dist
+      - name: Check the files (20 wheels and one sdist, all of one version)
+        run: |
+          ls -l dist
+          test "$(ls dist/*.whl | wc -l)" -eq 20
+          test "$(ls dist/*.tar.gz | wc -l)" -eq 1
+          test "$(ls dist | sed -E 's/^ucomp-([^-]+)(-|\.tar).*/\1/' | sort -u | wc -l)" -eq 1
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: ${{ inputs.target == 'pypi' && 'https://upload.pypi.org/legacy/' || 'https://test.pypi.org/legacy/' }}
