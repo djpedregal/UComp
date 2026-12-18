@@ -87,10 +87,14 @@ def test_forecast():
 # ---- censored data --------------------------------------------------------------
 
 def test_lower():
-    # Censored from below: identification (MNM) and ANM
+    # Censored from below: MNM (the model R identifies, compared with that
+    # reference) and ANM. Not the identification: R leaves MAdM, which nests
+    # MNM, at a poorer local optimum (-4380.42 for -4379.80), and with 3
+    # points more MAdM wins; it did in the oldest-dependencies job of GitHub
+    # Actions (the same Linux wheel, another machine)
     r = ref("tets_lower")
     y, q = censor_low(load_data("airpas"))
-    m = TETS(y, Ymin=q)
+    m = TETS(y, model="MNM", Ymin=q)
     assert isinstance(m, TETS)
     expect_tets(m, r["auto"], tets_tol())
     expect_tets(TETS(y, model="ANM", Ymin=q), r["anm"], tets_tol())

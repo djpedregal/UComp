@@ -78,11 +78,12 @@ siguiente sin su visto bueno.
 empieza la fase 7 (y si se sube ya a GitHub). Al retomar:
 
 - Preguntar antes de empezar la fase 7 si el autor no lo ha dicho ya.
-- Lo último subido a GitHub es el commit 9926b52 (2026-12-18; las fases 2 a 6 en 123f423 y dos
-  rondas de correcciones), con el flujo `Python` fallido solo en la *wheel* de macOS arm64 por
-  el caso `rw/equal/arma(0,0)` de log(airpas) de UC (ver «Fase 6: hecho»). Ese caso ya se
-  cambió por log(ipi) aquí (R, Python y MATLAB); falta subirlo, con permiso del autor, y ver que
-  los flujos `Python` y `MATLAB` pasan enteros antes de la fase 7.
+- Lo último subido a GitHub es el commit e672061 (2026-12-18; las fases 2 a 6 en 123f423 y
+  tres rondas de correcciones, la última el cambio de `rw/equal/arma(0,0)` de UC de log(airpas)
+  a log(ipi), que quitaba el irregular en macOS arm64). En esa cuarta subida pasan las 25 *wheels* y `MATLAB`; falla `oldest`
+  (ver «Fase 6: hecho»): fechas anuales de pandas 2.0 en una función de las pruebas (corregido
+  aquí) y la identificación de `test_lower` de TETS (quitada de la prueba por decisión del
+  autor). Las dos correcciones están sin subir.
 - MATLAB: solo falta que el autor enlace File Exchange con la *release* v7.0.0 (ver
   `MATLAB/DESIGN.md`).
 - En esta máquina, `D:/dev/ucomp-venv` tiene UComp instalado en modo editable (2026-12-18), con
@@ -532,7 +533,25 @@ UComp7/
   p-valores de Ljung-Box de `test_tsdiag` amplifican la diferencia de la ACF (4e-5) y difieren
   5.7e-4 en media: tolerancia 2e-3 (antes 1e-4). Pasan las 128 de Python y las 15 de UC de
   MATLAB (R2026b); en MATLAB falla `test_examples` por la toolbox instalada en esta máquina
-  (ver `MATLAB/DESIGN.md`, «Cómo seguir»). Sin subir aún.
+  (ver `MATLAB/DESIGN.md`, «Cómo seguir»).
+- Cuarta subida (commit e672061): pasan las 25 *wheels* (también macOS arm64), el *sdist* y el
+  flujo `MATLAB` entero. Falla `oldest` (Python 3.10, numpy 1.24, scipy 1.10, pandas 2.0,
+  matplotlib 3.7), 4 de 128:
+  - `test_annual` de ETS y de UC y `test_short` de ETS: pandas anterior a 2.2 llama "A-DEC" a la
+    frecuencia anual ("Y-DEC" después) y `r_start` de `tests/helpers.py` solo conocía "Y". El
+    paquete no depende del nombre (usa los objetos `YearEnd` y demás). Corregido aquí: acepta
+    "A". Sin subir.
+  - `test_lower` de TETS: la identificación de airpas censurada abajo (cuantil 15) da MAdM en
+    lugar de MNM. Los datos llegan exactos (`test_data` pasa) y el umbral es el cuantil lineal
+    de numpy, así que la diferencia está en el camino del optimizador en el núcleo
+    (probablemente las rutinas de OpenBLAS que elige cada procesador). En R, MNM −4379.796
+    (AIC 13.630) y MAdM −4380.420 (AIC 13.642), peor aunque MAdM contiene a MNM: R para MAdM en
+    un óptimo local pobre. Basta con que MAdM llegue a unos −4376.8 (3 puntos más, por los 3
+    parámetros de más) para que gane. Con la serie perturbada en 1e-8 R sigue eligiendo MNM.
+    El autor: «mantén el caso y quita la identificación de esa prueba». `test_lower` estima
+    ahora MNM fijado y lo compara con la referencia de la identificación (`auto`), con la que
+    coincide en todos los campos, tabla incluida. Solo en Python: la prueba de MATLAB (que pasa)
+    y las referencias no cambian. Sin subir.
 
 ## Correspondencia R → Python
 

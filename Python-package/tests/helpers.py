@@ -89,7 +89,8 @@ def r_start(index):
     (time, 1) for the times of a numeric vector."""
     t = index[0]
     if isinstance(t, pd.Period):
-        months = {"M": 1, "Q": 3, "Y": 12}[t.freqstr[0]]
+        # (annual: "Y-DEC" since pandas 2.2, "A-DEC" before)
+        months = {"M": 1, "Q": 3, "Y": 12, "A": 12}[t.freqstr[0]]
         return [t.year, (t.month - 1) // months + 1]
     return [int(t), 1]
 
