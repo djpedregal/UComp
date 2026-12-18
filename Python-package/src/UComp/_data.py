@@ -6,6 +6,10 @@ import pandas as pd
 
 from ._errors import UCompError
 
+# pandas 2 reads some decimals of a CSV one bit off with its default parser;
+# "round_trip" reads them exactly (pandas 3 does by default and deprecates it)
+CSV_EXACT = {} if int(pd.__version__.split(".")[0]) >= 3 else {"float_precision": "round_trip"}
+
 _DATASETS = ("airpas", "ch4", "gdp", "ipi", "OECDgdp", "sales", "USgdp")
 
 
@@ -60,7 +64,7 @@ def load_data(name):
     if name not in _DATASETS:
         raise UCompError("Unknown dataset '%s'. Available: %s" % (name, ", ".join(_DATASETS)))
     with resources.files("UComp").joinpath("data", name + ".csv").open("r") as fh:
-        t = pd.read_csv(fh)
+        t = pd.read_csv(fh, **CSV_EXACT)
     dates = pd.DatetimeIndex(pd.to_datetime(t["date"], format="%Y-%m-%d"))
     months = (dates[1].year - dates[0].year) * 12 + dates[1].month - dates[0].month
     index = dates.to_period({1: "M", 3: "Q", 12: "Y"}[months])

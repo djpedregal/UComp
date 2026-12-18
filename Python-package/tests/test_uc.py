@@ -243,8 +243,10 @@ def test_options():
     r = ref("uc_options")
     tol = uc_tol()
     y = load_data("airpas")
+    # Q(1) of the table: 1.7145 for 1.7100 with Ubuntu's OpenBLAS (sdist job in
+    # GitHub Actions), 2.6e-3 relative
     expect_uc(UC(y.loc[:"2010-12"], model="llt/equal/arma(0,0)", lambda_=None), r["boxcox"],
-              tol)
+              uc_tol(textRel=5e-3))
     # Cycle with its period estimated: covp is the inverse of a numerical
     # hessian, and its terms of the cycle differed by a factor of 2 in MATLAB
     # with the same parameters to 1e-4. They are not compared (inf), only where

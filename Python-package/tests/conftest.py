@@ -13,6 +13,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from UComp._data import CSV_EXACT
+
 REF_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "reference")
 
 
@@ -36,7 +38,7 @@ def ref_input(file):
     """Shared input data generated once in R (``<REF_DIR>/inputs/<file>``,
     a CSV with a header) as a float matrix."""
     return pd.read_csv(os.path.join(REF_DIR, "inputs", file),
-                       na_values=["NA", "NaN"]).to_numpy(dtype=float)
+                       na_values=["NA", "NaN"], **CSV_EXACT).to_numpy(dtype=float)
 
 
 def decode_ref(e):

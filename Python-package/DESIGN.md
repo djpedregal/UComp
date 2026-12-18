@@ -78,10 +78,10 @@ siguiente sin su visto bueno.
 empieza la fase 7 (y si se sube ya a GitHub). Al retomar:
 
 - Preguntar antes de empezar la fase 7 si el autor no lo ha dicho ya.
-- Lo último subido a GitHub es el commit c074906 (fase 1). Las fases 2 a 6, la corrección de
-  `ident` en R, las referencias regeneradas de `tools` y los cambios de este documento solo
-  están aquí, en OneDrive. `publicarGitHub()` sin mensaje (2026-12-18) muestra esos cambios y
-  pasa la comprobación de menciones.
+- Lo último subido a GitHub es el commit 123f423 (fases 2 a 6, 2026-12-18), con el flujo
+  `Python` fallido (ver «Fase 6: hecho»). Las correcciones (lectura exacta de los CSV con
+  pandas 2 y tolerancia de `boxcox` en `test_options`) solo están aquí; hay que subirlas, con
+  permiso del autor, y ver que el flujo pasa antes de seguir con la fase 7.
 - MATLAB: solo falta que el autor enlace File Exchange con la *release* v7.0.0 (ver
   `MATLAB/DESIGN.md`).
 - En esta máquina, `D:/dev/ucomp-venv` tiene UComp instalado en modo editable (2026-12-18), con
@@ -492,6 +492,21 @@ UComp7/
   pasa con los dos. Instalada en un entorno virtual nuevo (temporal, en la carpeta de la
   sesión, borrado después), con lo que pip trae de PyPI (numpy 2.5.5, scipy 1.18.1, pandas
   3.1.2, matplotlib 3.11.2) y pytest: pasan las 128 pruebas desde fuera del código fuente.
+- Subido a GitHub el 2026-12-18 (commit 123f423, con permiso del autor). El flujo `Python`
+  falló; `MATLAB` pasó. Dos causas, corregidas aquí y aún sin subir:
+  - `cibuildwheel` prueba primero la *wheel* de Python 3.10, que instala pandas 2.3. Su lector
+    de CSV por defecto lee algunos decimales con un error en el último bit (9 de 645 datos de
+    `airpas`, 1.8e-12), así que fallaban `test_data` (igualdad exacta) en los tres sistemas y,
+    por los datos, `test_short` de ETS (`yForV` 4e-5), `test_numeric` de TETS en Windows (otro
+    modelo) y `test_missing` de TETS en macOS (sin convergencia). Ahora `load_data` y
+    `ref_input` de las pruebas leen con `float_precision="round_trip"` si pandas es anterior a
+    la 3 (en la 3 lee exacto por defecto y ese argumento está obsoleto). Al fallar la primera
+    *wheel*, las demás versiones de Python no se probaron.
+  - *sdist* (OpenBLAS de Ubuntu, Python 3.14): Q(1) de la tabla de UC con λ estimado
+    (`boxcox` de `test_options`) dio 1.7145 frente a 1.7100 de R, 2.6e-3 relativo, por encima
+    de la tolerancia (2e-3); ahora 5e-3 en ese caso.
+  - Los trabajos `oldest` y la versión mínima de macOS 11 no llegaron a probarse (`oldest`
+    depende de las *wheels*).
 
 ## Correspondencia R → Python
 
