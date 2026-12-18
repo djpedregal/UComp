@@ -53,57 +53,50 @@ fases, mismas referencias, mismas decisiones donde el lenguaje no obliga a otra 
   *wheel* de Windows construidos aquí, comprobados con `twine` y probados instalados en un
   entorno limpio (pasan las 128). En GitHub Actions pasa entero tras cinco subidas con
   correcciones de las pruebas (ver «Fase 6: hecho»).
-- 2026-12-18. Fase 7 empezada (visto bueno del autor: «sí, empieza la fase 7»): trabajo de
-  publicación en el flujo, sin subir (ver «Cómo seguir»).
+- 2026-12-18. Fase 7 hecha (visto bueno del autor: «sí, empieza la fase 7», y sus órdenes para
+  TestPyPI y PyPI): UComp 7.0.0 publicado en TestPyPI y en PyPI
+  (https://pypi.org/project/UComp/7.0.0/) desde GitHub Actions por publicación de confianza, con
+  las 20 *wheels* y el *sdist*; instalado desde los dos en un entorno limpio, pasan las 128
+  pruebas (ver «Fase 7: hecho»).
 
 ## Cómo seguir (actualizado el 2026-12-18)
 
 Se trabaja por fases: al terminar cada una se informa al autor (en español) y no se empieza la
 siguiente sin su visto bueno.
 
-**En curso**: fase 7 (publicación; visto bueno del autor: «sí, empieza la fase 7»). Publicar
-solo con orden expresa del autor, en este orden:
+**Hecho**: las fases 0 a 7. UComp 7.0.0 está en PyPI (`pip install UComp`). No hay fase
+siguiente; lo que sigue, solo si el autor lo pide.
 
-1. Hecho aquí, sin subir: trabajo `publish` en `github/.github/workflows/python.yml`. Solo corre
-   lanzado a mano (*Actions → Python → Run workflow*, o `gh workflow run python.yml -f
-   target=testpypi`) en `master`, con `target` `testpypi` o `pypi` (por defecto `none`: solo
-   compila y prueba); necesita que pasen `wheels`, `oldest` y `sdist`; reúne las 20 *wheels* y el
-   *sdist* de esa misma ejecución, comprueba que son 20 + 1 de una sola versión y los sube con
-   `pypa/gh-action-pypi-publish` por publicación de confianza (entorno de GitHub `testpypi` o
-   `pypi`, permiso `id-token: write`, sin contraseñas). En un *push* no se ejecuta
-   (`inputs.target` vacío).
-2. Del autor (una vez): en PyPI, proyecto `UComp` → *Manage* → *Publishing*, publicador de
-   GitHub (propietario `djpedregal`, repositorio `UComp`, flujo `python.yml`, entorno `pypi`).
-   En TestPyPI (cuenta aparte; `UComp` no existe allí), *Your account* → *Publishing*,
-   publicador pendiente con nombre de proyecto `UComp`, los mismos datos y entorno `testpypi`. En
-   GitHub, *Settings → Environments*: `testpypi` y `pypi`; en `pypi`, *Required reviewers* con el
-   autor y rama `master`.
-3. Subir el flujo con `publicarGitHub` (con permiso). El *push* compila y prueba, sin publicar.
-4. Lanzar con `testpypi` (con orden del autor). Instalar desde TestPyPI en un entorno limpio
-   temporal (`pip install -i https://test.pypi.org/simple/ --extra-index-url
-   https://pypi.org/simple/ UComp==7.0.0`) y pasar las pruebas desde fuera del código fuente.
-   Si hay que repetir en TestPyPI, la versión no puede ser otra vez 7.0.0 (por ejemplo,
-   7.0.0.post1 solo allí).
-5. Lanzar con `pypi` (con orden del autor; con *Required reviewers*, el autor aprueba en la
-   página de la ejecución). Comprobar la página https://pypi.org/project/UComp/ e instalar
-   desde PyPI en un entorno limpio.
-6. Etiqueta o *release* de Python en GitHub, si el autor la quiere (la `v7.0.0` es la de MATLAB;
-   por ejemplo `python-v7.0.0`).
+**Pendiente, a decisión del autor** (2026-12-18):
 
-**Punto de parada (2026-12-18)**: fase 7 empezada: hecho el paso 1 (sin subir); el autor tiene
-que hacer el paso 2. Al retomar:
+- Etiqueta o *release* de Python en GitHub (la `v7.0.0` es la de MATLAB; por ejemplo
+  `python-v7.0.0`).
+- README del paquete R: no cita las versiones Python ni MATLAB (el README de la raíz del
+  repositorio, sí).
+- *Wheels* para Linux aarch64 o musllinux (hoy pip compila allí desde el *sdist*, con compilador
+  de C++ y BLAS/LAPACK).
+- MATLAB: enlazar File Exchange con la *release* v7.0.0 (ver `MATLAB/DESIGN.md`).
 
-- Preguntar al autor si ya hizo el paso 2 y si se sube el flujo (paso 3).
-- Lo último subido a GitHub es el commit 684140c (2026-12-18; las fases 2 a 6 en 123f423 y
-  cuatro rondas de correcciones de las pruebas). Su ejecución 50280574038 del flujo `Python` pasa
-  entera: 20 *wheels*, *sdist* y versiones mínimas (ver «Fase 6: hecho»). `MATLAB` pasa con
-  e672061. Hasta la fase 6 se decía «25 *wheels*»: eran 20 (musllinux está excluido en
-  `pyproject.toml` desde la fase 1; 5 versiones de Python × 4 plataformas).
-- MATLAB: solo falta que el autor enlace File Exchange con la *release* v7.0.0 (ver
-  `MATLAB/DESIGN.md`).
-- En esta máquina, `D:/dev/ucomp-venv` tiene UComp instalado en modo editable (2026-12-18), con
-  la DLL de OpenBLAS copiada junto al módulo: los cambios en `src/UComp/*.py` se ven sin
-  reinstalar; un cambio en `cpp/` exige reinstalar.
+**Nueva versión de Python** (la configuración de PyPI, TestPyPI y GitHub ya está hecha):
+
+1. Subir `version` en `pyproject.toml` (PyPI no admite repetir un número) y, si cambió el
+   núcleo o R, `python dev/sync.py`, regenerar las referencias y pasar las pruebas.
+2. `publicarGitHub("mensaje")` (con permiso): el *push* compila y prueba, sin publicar.
+3. Con orden del autor: `gh workflow run python.yml --ref master -f target=testpypi` (o
+   *Actions → Python → Run workflow*); unos 20 minutos; el autor aprueba en la página de la
+   ejecución (*Review deployments*). Instalar desde TestPyPI en un entorno limpio temporal
+   (UComp con `--no-deps -i https://test.pypi.org/simple/`, las dependencias desde PyPI) y pasar
+   las pruebas.
+4. Con orden del autor: lo mismo con `target=pypi`, y comprobar `pip install UComp==<versión>`
+   en un entorno limpio.
+
+**Estado de esta máquina** (2026-12-18):
+
+- Lo último subido a GitHub es el cierre de la fase 7 (este documento). El flujo `Python` pasa
+  entero desde el commit 684140c; `MATLAB`, desde e672061.
+- `D:/dev/ucomp-venv` tiene UComp instalado en modo editable (2026-12-18), con la DLL de
+  OpenBLAS copiada junto al módulo: los cambios en `src/UComp/*.py` se ven sin reinstalar; un
+  cambio en `cpp/` exige reinstalar.
 
 **En otro ordenador** (el entorno virtual, OpenBLAS y Armadillo no están en OneDrive):
 
@@ -190,7 +183,7 @@ la fase 1: incluir LAPACK en ellos para las tres plataformas es lo que más pued
 | 4 | UC | hecha |
 | 5 | Box-Cox, `Accuracy`, `slide`, `plotSlide` y diagnóstico | hecha |
 | 6 | README, `pyproject.toml` completo, *wheels* y *sdist* finales, prueba del paquete instalado en un entorno limpio, ampliación de `publicarGitHub()` | hecha |
-| 7 | Publicación: TestPyPI y después PyPI, solo con orden expresa del autor | en curso |
+| 7 | Publicación: TestPyPI y después PyPI, solo con orden expresa del autor | hecha |
 
 ## Reglas de trabajo
 
@@ -572,6 +565,30 @@ UComp7/
   compilado y probado en Linux y `oldest` (Python 3.10 con numpy 1.24, scipy 1.10, pandas 2.0 y
   matplotlib 3.7). Artefactos: *wheels* de Linux 63 MB, de Windows 67 MB y de macOS 7 MB;
   *sdist* 0.8 MB. La fase 6 queda comprobada en GitHub Actions.
+
+## Fase 7: hecho
+
+- Flujo `github/.github/workflows/python.yml`, trabajo `publish`: solo lanzado a mano en
+  `master` con `target` `testpypi` o `pypi` (por defecto `none`); necesita `wheels`, `oldest` y
+  `sdist`; reúne las 20 *wheels* y el *sdist* de la misma ejecución, comprueba que son 20 + 1 de
+  una sola versión y los sube con `pypa/gh-action-pypi-publish@release/v1` (publicación de
+  confianza, `id-token: write`, con atestaciones). Subido en el commit f5453c6; su ejecución
+  50289553211 pasa y salta `publish`.
+- Configuración del autor: publicador de GitHub en PyPI (proyecto `UComp`) y pendiente en
+  TestPyPI (`djpedregal/UComp`, `python.yml`, entornos `pypi` y `testpypi`); en GitHub, los dos
+  entornos con rama `master` y su aprobación (comprobado con `gh api`).
+- TestPyPI: ejecución 50292868743, aprobada por el autor. 21 ficheros
+  (https://test.pypi.org/project/UComp/7.0.0/), `twine check` correcto en la acción y licencia
+  `GPL-3.0-only AND Apache-2.0 AND BSD-3-Clause AND GPL-3.0-or-later WITH GCC-exception-3.1`.
+  Instalado en un entorno limpio temporal (Python 3.14, Windows; UComp con `--no-deps` desde
+  TestPyPI y las dependencias desde PyPI): la *wheel* lleva `_core`, `libopenblas`, `msvcp140` y
+  los 7 CSV; pasan las 128 pruebas desde fuera del código fuente.
+- PyPI: ejecución 50297972205, aprobada por el autor. 21 ficheros en el índice
+  (https://pypi.org/project/UComp/7.0.0/; la API JSON tardó unos minutos más en mostrarlos todos).
+  `pip install UComp==7.0.0` en un entorno limpio temporal (Python 3.14, Windows) trae numpy
+  2.5.5, scipy 1.18.1, pandas 3.1.2 y matplotlib 3.11.2 sin conflictos (`pip check`), y pasan
+  las 128 pruebas. Desde ahora `pip install UComp` instala la 7.0.0 en lugar de la 1.1.7.
+- Los dos entornos temporales se crearon en la carpeta de la sesión y se borraron.
 
 ## Correspondencia R → Python
 
