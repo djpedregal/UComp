@@ -52,9 +52,8 @@ automatically as in ETS.
 |---|---|
 | [`R-package/`](R-package) | R package (on [CRAN](https://CRAN.R-project.org/package=UComp)) |
 | [`MATLAB-package/`](MATLAB-package) | MATLAB version, on the same C++ core (see its [README](MATLAB-package/README.md)) |
-| [`reference/`](reference) | Results written by the R package, against which the tests of the MATLAB version check theirs |
-
-A Python version built on the same C++ core is in preparation.
+| [`Python-package/`](Python-package) | Python version, on the same C++ core (on [PyPI](https://pypi.org/project/UComp/); see its [README](Python-package/README.md)) |
+| [`reference/`](reference) | Results written by the R package, against which the tests of the MATLAB and Python versions check theirs |
 
 ## Installation
 
@@ -74,6 +73,12 @@ MATLAB (R2022b or later, no other toolbox needed): download `UComp.mltbx` from t
 [releases](https://github.com/djpedregal/UComp/releases) and open it in MATLAB. It has the
 compiled code for Windows, Linux and macOS on Apple silicon; see the
 [MATLAB README](MATLAB-package/README.md) to compile it on other platforms.
+
+Python (3.10 or later), from PyPI, with compiled wheels for Windows, Linux and macOS:
+
+```
+pip install UComp
+```
 
 ## Quick example (R)
 
@@ -95,6 +100,19 @@ m = UC(y)                     % automatic identification of a UC model
 plot(m)                       % estimated components
 e = ETS(y, h=24);
 e.yFor                        % forecasts
+```
+
+## Quick example (Python)
+
+```python
+import numpy as np
+from UComp import UC, ETS, load_data
+y = np.log(load_data("airpas"))   # monthly pandas Series
+m = UC(y)                         # automatic identification of a UC model
+print(m)
+m.plot()                          # estimated components
+e = ETS(y, h=24)
+e.yFor                            # forecasts
 ```
 
 ## References

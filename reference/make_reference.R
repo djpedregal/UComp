@@ -475,6 +475,8 @@ if ("tools" %in% topics) {
              ident = ident(airpas, runFromTests = TRUE),
              ident_na = ident(yn, runFromTests = TRUE),
              ident_par = suppressWarnings(ident(as.numeric(airpas), 10, nPar = 2, runFromTests = TRUE)),
+             # one coefficient (the PACF loop ran over 1:0 before the fix)
+             ident_one = ident(as.numeric(log(airpas))[1:40], nCoef = 1, runFromTests = TRUE),
              ident_text = capture.output(print(ident(airpas, runFromTests = TRUE))),
              shapiro = lapply(xs, shap), shapiro_text = capture.output(print(gt[[3]])),
              shapiro_na = shap(as.numeric(yn)),
@@ -496,6 +498,7 @@ if ("tools" %in% topics) {
              tests = tests(airpas),
              tests_ncoef = tests(as.numeric(airpas), nCoef = 10, nPar = 1),
              tests_na = tests(yn),
+             tests_short = tests(ts(c(5.1, 4.8, 5.6, 5.9, 6.3, 6.1, 6.8), start = 2000)),
              tests_model = tests(m),
              tests_model_s = tests(m, avoid = 4)),
         "tools_diag"); tm("diagnostics")

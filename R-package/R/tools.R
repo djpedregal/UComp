@@ -449,7 +449,7 @@ ident = function(y,
   PACF <- ACF
   fi <- numeric(nCoef)
   fi[1] <- ACF[1]
-  for (i in 1:(nCoef - 1)) {
+  for (i in seq_len(nCoef - 1)) {
       fi[i + 1] <- (ACF[i + 1] - sum(fi[1:i] * rev(ACF[1:i]))) / (1 - sum(fi * ACF[1:length(fi)]))
       PACF[i + 1] <- fi[i + 1]
       fi[1:i] <- fi[1:i] - fi[i + 1] * rev(fi[1:i])

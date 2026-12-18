@@ -7,21 +7,40 @@ name = "UComp"
 version = "7.0.0"
 description = "Automatic UC, ETS and TETS time series models"
 readme = "README.md"
-license = "GPL-3.0-only"
-license-files = ["LICENSE"]
+# UComp is GPL-3.0-only; the wheels also contain Armadillo (Apache-2.0), OpenBLAS and
+# LAPACK (BSD-3-Clause) and, on Linux, the GCC runtime libraries (LICENSES_bundled.txt)
+license = "GPL-3.0-only AND Apache-2.0 AND BSD-3-Clause AND GPL-3.0-or-later WITH GCC-exception-3.1"
+license-files = ["LICENSE", "LICENSES_bundled.txt", "cpp/armadillo/LICENSE.txt",
+                 "cpp/armadillo/NOTICE.txt"]
 authors = [{ name = "Diego J. Pedregal", email = "diego.pedregal@uclm.es" }]
+keywords = ["time series", "forecasting", "unobserved components", "exponential smoothing",
+            "ETS", "state space", "Kalman filter", "censored data"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Science/Research",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Programming Language :: C++",
     "Topic :: Scientific/Engineering :: Mathematics",
+    "Topic :: Scientific/Engineering :: Information Analysis",
 ]
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.24", "scipy>=1.10", "pandas>=2.0", "matplotlib>=3.7"]
 
 [project.urls]
 Homepage = "https://github.com/djpedregal/UComp"
+Documentation = "https://github.com/djpedregal/UComp/tree/master/Python-package#readme"
+Source = "https://github.com/djpedregal/UComp/tree/master/Python-package"
+Issues = "https://github.com/djpedregal/UComp/issues"
+"R package" = "https://CRAN.R-project.org/package=UComp"
 
 [project.optional-dependencies]
 test = ["pytest>=7"]
@@ -55,9 +74,12 @@ before-all = [
 ]
 
 [tool.cibuildwheel.macos]
-# Accelerate provides BLAS and LAPACK (its LAPACK interface needs macOS 13.3)
+# Accelerate provides BLAS and LAPACK. Armadillo declares and calls the classic
+# LAPACK symbols (dgetrf_...), present in every macOS version, not the interface
+# of macOS 13.3 (ACCELERATE_NEW_LAPACK), so macOS 11 (the first on Apple silicon)
+# is enough; the compiler checks the C++ library against it.
 before-all = "python3 {package}/dev/get_deps.py"
-environment = { MACOSX_DEPLOYMENT_TARGET = "13.3" }
+environment = { MACOSX_DEPLOYMENT_TARGET = "11.0" }
 
 [tool.cibuildwheel.windows]
 # Armadillo and the OpenBLAS release (cpp/openblas). The workflow sets

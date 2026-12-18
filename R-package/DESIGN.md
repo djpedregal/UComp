@@ -630,3 +630,17 @@ Comprobaciones:
   Y85 UC extrapola la pendiente y da predicciones negativas.
 - Los 44 ajustes de `dev/optim/bench_ets.R` y los 82 de la prueba de regresión son idénticos,
   salvo los 7 casos con 7 datos anuales de esta última, que antes daban error en R.
+
+### 25. PACF de `ident` con un solo coeficiente (hecho)
+
+En `ident` (`R/tools.R`), el bucle de la PACF era `for (i in 1:(nCoef - 1))`, que con
+`nCoef = 1` recorre `1:0` (i = 1 y 0): la PACF quedaba de longitud 2 y la tabla salía con dos
+filas, la segunda repetida, y SPACF `NA` en las dos. Ahora es `for (i in seq_len(nCoef - 1))`.
+Pasaba con `ident(y, nCoef = 1)` en series anuales y en `tests` de series de menos de 8 datos
+(`min(25, n / 4)` da 1). Lo encontró la traducción a Python; MATLAB y Python ya daban una fila
+con SPACF igual a SACF.
+
+Con los 40 primeros datos de log(`airpas`), `ident(x, nCoef = 1, runFromTests = TRUE)` da una
+fila con SACF y SPACF 0.773 (antes, SPACF `NA`). Se añadieron dos casos a `tools_diag` de
+`reference/make_reference.R` (`ident_one` y `tests_short`, `tests` de 7 datos anuales); el resto
+de las referencias de `tools` no cambia.

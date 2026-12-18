@@ -21,20 +21,89 @@ fases, mismas referencias, mismas decisiones donde el lenguaje no obliga a otra 
 
 - 2026-12-17. Fase 0 hecha (visto bueno del autor: «sí, empieza la fase 0 de Python»):
   decisiones del autor, inventario, este documento y el entorno virtual `D:/dev/ucomp-venv`.
-- 2026-12-17. Fase 1 en curso (visto bueno del autor: «sí, sigue con la fase 1 de Python»): el
-  enlace compila aquí con MSVC y reproduce a R (ver «Fase 1: hecho»); el *wheel* de Windows,
-  construido y reparado aquí como lo hará GitHub Actions, pasa las pruebas. Falta comprobar en
-  GitHub Actions los *wheels* de Linux y macOS y el *sdist* (hay que subir con
-  `publicarGitHub()`, con permiso del autor).
+- 2026-12-17. Fase 1 hecha (visto bueno del autor: «sí, sigue con la fase 1 de Python»; subida
+  con su permiso: «sí, súbelo con publicarGitHub»): el enlace compila con MSVC, GCC y Clang y
+  reproduce a R; los 25 *wheels* (CPython 3.10 a 3.14 en Linux x86_64, Windows x64 y macOS arm64
+  y x86_64) y el *sdist* se construyen en GitHub Actions y pasan las pruebas (ver «Fase 1:
+  hecho»).
+- 2026-12-18. Fase 2 hecha (visto bueno del autor: «sí, empieza la fase 2 de Python»): clase
+  `ETS`, `ETSsetup`, `ETSforecast`, `ETSestim`, `ETSvalidate`, `ETScomponents`, `load_data` y
+  los siete conjuntos de datos, con su ayuda; 38 pruebas nuevas contra las referencias de R
+  (las de MATLAB, sin regenerar). Pasan las 46 (ver «Fase 2: hecho»).
+- 2026-12-18. Fase 3 hecha (visto bueno del autor: «sí, sigue con la fase 3 de Python»): clase
+  `TETS` (subclase de `ETS`), `TETSsetup`, `TETSforecast`, `TETSestim`, `TETSvalidate`,
+  `TETScomponents`, con su ayuda; 13 pruebas nuevas contra las referencias de R y 6 ejemplos
+  más. Pasan las 66 (ver «Fase 3: hecho»).
+- 2026-12-18. Fase 4 hecha (visto bueno del autor: «sí, sigue con la fase 4 de Python»): clase
+  `UComp` con sus métodos, `UC`, `UCsetup`, `UCforecast`, `UCcommand`, `UCestim`, `UCvalidate`,
+  `UCcomponents`, `UCfilter`, `UCsmooth`, `UCdisturb`, `UChp`, `getp0` y `coef`, con su ayuda;
+  17 pruebas nuevas contra las referencias de R y 14 ejemplos más. Pasan las 97 (ver «Fase 4:
+  hecho»).
+- 2026-12-18. Fase 5 hecha (visto bueno del autor: «sí, sigue con la fase 5 de Python»):
+  `box_cox`, `inv_box_cox`, `auxInvBoxCox`, `invBoxCox`, `Accuracy`, `slide`, `slideAux`,
+  `plotSlide`, `tests`, `tsDisplay`, `sumStats`, `gaussTest`, `ident`, `plotBar`,
+  `plotAcfPacf`, `cusum` y `varTest`, con su ayuda; 13 pruebas nuevas contra las referencias de
+  R y 17 ejemplos más. Pasan las 127 (ver «Fase 5: hecho»). Un posible error de R nuevo
+  (`ident` con `nCoef = 1`), corregido en R después (ver «Posibles errores de R»).
+- 2026-12-18. Corregido en R `ident` con `nCoef = 1` (decisión 25 de `UComp7/DESIGN.md`;
+  visto bueno del autor: «sí, corrige ident en R y sigue con la fase 6»).
+- 2026-12-18. Fase 6 hecha (el mismo visto bueno): README de Python y del repositorio,
+  `pyproject.toml` completo, licencias de lo que llevan las *wheels*, macOS 11 como versión
+  mínima, prueba con las versiones mínimas de las dependencias en GitHub Actions, *sdist* y
+  *wheel* de Windows construidos aquí, comprobados con `twine` y probados instalados en un
+  entorno limpio (pasan las 128). Falta la ejecución en GitHub Actions, que llegará con la
+  próxima publicación (ver «Fase 6: hecho»).
 
-## Cómo seguir (actualizado el 2026-12-17)
+## Cómo seguir (actualizado el 2026-12-18)
 
 Se trabaja por fases: al terminar cada una se informa al autor (en español) y no se empieza la
 siguiente sin su visto bueno.
 
-**Siguiente**: subir con `publicarGitHub("mensaje")` (con permiso del autor) y revisar el flujo
-`Python` de GitHub Actions (*wheels* de Linux, Windows y macOS y el *sdist*); después, cerrar la
-fase 1 e informar al autor.
+**Siguiente**: fase 7 (publicación), solo con orden expresa del autor, en este orden:
+
+1. Subir a GitHub con `publicarGitHub("mensaje")` (con su permiso) y comprobar que el flujo
+   `Python` pasa: 25 *wheels* con las 128 pruebas, versiones mínimas de las dependencias
+   (nuevo, nunca ejecutado) y *sdist*. Si falla lo de las versiones mínimas, subir las cotas de
+   `pyproject.toml` a lo que funcione, no cambiar el código para versiones viejas sin
+   preguntar. Lo mismo con macOS 11 como versión mínima (nuevo).
+2. Publicación de confianza (*trusted publishing*): el autor añade en PyPI (proyecto `UComp`,
+   ya suyo por la 1.1.7) y en TestPyPI el publicador de GitHub (repositorio
+   `djpedregal/UComp`, flujo `python.yml`, entorno `pypi` o `testpypi`). Añadir al flujo los
+   trabajos de publicación (con `workflow_dispatch` y la elección del destino), sin
+   contraseñas.
+3. TestPyPI, instalar desde allí en un entorno limpio y probar; después PyPI, y en el
+   repositorio la etiqueta o *release* que decida el autor.
+
+**Punto de parada (2026-12-18)**: fase 6 cerrada e informada al autor; se le pregunta si se
+empieza la fase 7 (y si se sube ya a GitHub). Al retomar:
+
+- Preguntar antes de empezar la fase 7 si el autor no lo ha dicho ya.
+- Lo último subido a GitHub es el commit c074906 (fase 1). Las fases 2 a 6, la corrección de
+  `ident` en R, las referencias regeneradas de `tools` y los cambios de este documento solo
+  están aquí, en OneDrive. `publicarGitHub()` sin mensaje (2026-12-18) muestra esos cambios y
+  pasa la comprobación de menciones.
+- MATLAB: solo falta que el autor enlace File Exchange con la *release* v7.0.0 (ver
+  `MATLAB/DESIGN.md`).
+- En esta máquina, `D:/dev/ucomp-venv` tiene UComp instalado en modo editable (2026-12-18), con
+  la DLL de OpenBLAS copiada junto al módulo: los cambios en `src/UComp/*.py` se ven sin
+  reinstalar; un cambio en `cpp/` exige reinstalar.
+
+**En otro ordenador** (el entorno virtual, OpenBLAS y Armadillo no están en OneDrive):
+
+1. Comprobar las rutas de abajo (Python 3.14 con `py`, MSVC 2022, R y RcppArmadillo); si
+   cambian, usar las de esa máquina.
+2. Crear el entorno virtual fuera de OneDrive, con permiso del autor, con los paquetes de la
+   lista de abajo y `delvewheel`.
+3. Desde `Python/`: `python dev/get_deps.py --openblas` descarga Armadillo 15.6.0 a
+   `cpp/armadillo` y OpenBLAS 0.3.34 a `cpp/openblas` (ignorados por git y por
+   `publicarGitHub()`). `cpp/armadillo` hace falta siempre: sus `LICENSE.txt` y `NOTICE.txt`
+   están en `license-files` y sin ellos no se construye (tampoco en modo editable); CMake usa
+   entonces sus cabeceras. Usar `OPENBLAS_DIR=<ruta absoluta>/cpp/openblas`.
+4. Compilar en modo editable, copiar la DLL de OpenBLAS junto al módulo y pasar las pruebas
+   (128 deben pasar).
+5. `publicarGitHub()` usa la copia de git `D:\git\UComp`; en otra máquina hay que clonar
+   `djpedregal/UComp` en esa ruta (o en otra, y pasarla en el argumento `repo` de
+   `publicarGitHub()`) y tener `gh` con sesión iniciada.
 
 **Comandos** (desde Git Bash, en la máquina con disco `D:`):
 
@@ -49,12 +118,21 @@ fase 1 e informar al autor.
   en `D:/dev/ucomp-venv/openblas`, descargada el 2026-12-17. Exporta los nombres con guion bajo
   (`ddot_`), los que usa Armadillo.
 - Compilar e instalar en modo editable (desde `Python/`, en PowerShell, dentro de `vcvars64`):
-  `ARMADILLO_INCLUDE` = cabeceras de RcppArmadillo (o `cpp/armadillo/include`),
+  `cpp/armadillo` (de `dev/get_deps.py`; en esta máquina, desde el 2026-12-18) o
+  `ARMADILLO_INCLUDE` = cabeceras de RcppArmadillo,
   `OPENBLAS_DIR=D:/dev/ucomp-venv/openblas` y
   `D:/dev/ucomp-venv/Scripts/python.exe -m pip install --no-build-isolation -e .`. En modo
   editable la DLL de OpenBLAS no se encuentra sola: se copia a
-  `D:/dev/ucomp-venv/Lib/site-packages/UComp/` (en el *wheel* la mete `delvewheel`).
+  `D:/dev/ucomp-venv/Lib/site-packages/UComp/` (en el *wheel* la mete `delvewheel`). Desde Git
+  Bash funciona un `.bat` en la carpeta temporal que llama a `vcvars64.bat` (`C:\Program
+  Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\`), fija las dos variables
+  (`ARMADILLO_INCLUDE=D:/Archivos de Programa/R/win-library/4.6/RcppArmadillo/include`,
+  RcppArmadillo 15.6.0.1) y ejecuta el `pip install`, ejecutado con `cmd //c`.
 - Pruebas: `D:/dev/ucomp-venv/Scripts/python.exe -m pytest` desde `Python/`.
+- *sdist* y *wheel* (fase 6): en el `.bat` de `vcvars64`, con `OPENBLAS_DIR`,
+  `python -m build --no-isolation --outdir <carpeta temporal>` desde `Python/`; después
+  `delvewheel repair --add-path D:/dev/ucomp-venv/openblas/bin -w <carpeta> <wheel>` y
+  `python -m twine check --strict` (`twine` instalado en `D:/dev/ucomp-venv` el 2026-12-18).
 - `python dev/sync.py` copia el núcleo, los datos y la licencia (solo lo que cambió, y lo dice).
 - R: `"/d/Archivos de Programa/R-4.6.2/bin/Rscript.exe"`. Los `Rscript -e` largos fallan desde Git
   Bash: escribir el código en un fichero de la carpeta temporal y ejecutarlo.
@@ -89,12 +167,12 @@ la fase 1: incluir LAPACK en ellos para las tres plataformas es lo que más pued
 | Fase | Contenido | Estado |
 |---|---|---|
 | 0 | Decisiones, inventario, este documento y el entorno virtual | hecha |
-| 1 | Cabecera de compatibilidad, enlace pybind11 y compilación del núcleo sin cambios (local); *wheels* con LAPACK en GitHub Actions para Windows, Linux y macOS; una llamada correcta en cada uno | |
-| 2 | ETS completo, `load_data` y los datos, pruebas contra las referencias | |
-| 3 | TETS | |
-| 4 | UC | |
-| 5 | Box-Cox, `Accuracy`, `slide`, `plotSlide` y diagnóstico | |
-| 6 | README, `pyproject.toml` completo, *wheels* y *sdist* finales, prueba del paquete instalado en un entorno limpio, ampliación de `publicarGitHub()` | |
+| 1 | Cabecera de compatibilidad, enlace pybind11 y compilación del núcleo sin cambios (local); *wheels* con LAPACK en GitHub Actions para Windows, Linux y macOS; una llamada correcta en cada uno | hecha |
+| 2 | ETS completo, `load_data` y los datos, pruebas contra las referencias | hecha |
+| 3 | TETS | hecha |
+| 4 | UC | hecha |
+| 5 | Box-Cox, `Accuracy`, `slide`, `plotSlide` y diagnóstico | hecha |
+| 6 | README, `pyproject.toml` completo, *wheels* y *sdist* finales, prueba del paquete instalado en un entorno limpio, ampliación de `publicarGitHub()` | hecha (falta su ejecución en GitHub Actions) |
 | 7 | Publicación: TestPyPI y después PyPI, solo con orden expresa del autor | |
 
 ## Reglas de trabajo
@@ -113,21 +191,36 @@ la fase 1: incluir LAPACK en ellos para las tres plataformas es lo que más pued
   fichero, metadatos del paquete ni commits. Su fichero local de instrucciones (solo
   `@DESIGN.md`) no se publica: `publicarGitHub()` lo excluirá, como el de MATLAB.
 
-## Organización (prevista)
+## Organización
 
 ```
 UComp7/
   reference/                    # referencias de R, compartidas con MATLAB
   Python/
-    DESIGN.md  README.md  LICENSE  pyproject.toml  CMakeLists.txt
+    DESIGN.md  README.md  LICENSE  LICENSES_bundled.txt  pyproject.toml  CMakeLists.txt
     src/UComp/__init__.py       # API pública y __all__
-    src/UComp/_ets.py _tets.py _uc.py _tools.py ...   # un módulo privado por fichero de R
+    src/UComp/_errors.py        # UCompError, UCompWarning
+    src/UComp/_ts.py            # series: ts_data (as.ts), ts_index y ts_out (ts(x, start=))
+    src/UComp/_ets.py           # ETS (ETSmodel.R, ETSestim.R, ETSvalidate.R, ETScomponents.R y
+                                # los métodos de ETSS3functions.R)
+    src/UComp/_tets.py          # TETS (TETSmodel.R, TETSestim.R, TETSvalidate.R,
+                                # TETScomponents.R y TETSS3functions.R)
+    src/UComp/_uc.py            # UC (UCmodel.R, UCestim.R, UCS3functions.R; UChp y getp0
+                                # de tools.R)
+    src/UComp/_data.py          # load_data
+    src/UComp/_tools.py         # herramientas (tools.R; box.cox, inv.box.cox, invBoxCox y
+                                # auxInvBoxCox, de tools.R y ETSS3functions.R)
+    src/UComp/_stats.py         # lo de stats y base de R que usan: round, quantile, acf,
+                                # Box.test, shapiro.test, density, var.test, print
     src/UComp/data/*.csv        # copia de reference/data (la hace dev/sync.py)
     cpp/ucomp_core.cpp          # enlace pybind11: lo que hace UCompC.cpp con Rcpp
     cpp/compat/RcppArmadillo.h  # cabecera de compatibilidad (Armadillo + Rprintf)
     cpp/core/                   # copia sin cambios de UComp7/src (generada; no se edita)
     dev/sync.py                 # copia el núcleo, los datos y la licencia
-    tests/conftest.py  tests/test_*.py
+    tests/conftest.py           # ref(), expect_ref() (all.equal de R)
+    tests/helpers.py            # expect_ets, expect_uc, expect_text, stop_text (los de MATLAB)
+    tests/test_core.py test_ets.py test_tets.py test_uc.py test_tools.py test_data.py
+    tests/test_examples.py test_readme.py
 ```
 
 ## Núcleo C++ y enlace
@@ -211,6 +304,24 @@ UComp7/
   *wheel* probado con `pytest`; y el *sdist*, construido con Armadillo, instalado en Linux con
   la OpenBLAS del sistema y probado. Se ejecuta al cambiar `Python-package/`, `R-package/src/`,
   `reference/` o el flujo, y a mano.
+- Ejecuciones de GitHub Actions (2026-12-17):
+  - Primera (50053475997, commit 41fffed): pasan Linux, Windows y el *sdist*; en macOS falla la
+    prueba de UC con log(`airpas`), con una línea más en la tabla (la varianza del irregular
+    acaba en 0, ver arriba). Se cambió el caso a log(`ipi`).
+  - Segunda (50055633937, commit c074906): pasa todo. 8 pruebas en cada uno de los 25 *wheels*
+    y en el *sdist*.
+- Los *wheels* (Python 3.14; los demás, casi iguales):
+
+  | Plataforma | Tamaño | Bibliotecas incluidas |
+  |---|---|---|
+  | Windows x64 | 13.8 MB | `libopenblas` 0.3.34 (51 MB sin comprimir) y `msvcp140`, con nombre único |
+  | Linux manylinux_2_28 x86_64 | 12.7 MB | `libopenblas` 0.3.15 de AlmaLinux 8, `libgfortran` y `libquadmath` |
+  | macOS 13 arm64 y x86_64 | 0.6–0.7 MB | ninguna (Accelerate es del sistema) |
+
+  macOS: se compila con `-mmacosx-version-min=13.3` y la etiqueta queda en `macosx_13_0` (pip
+  solo usa la versión mayor desde macOS 11), así que pip lo instala también en 13.0–13.2. Se
+  usa la interfaz clásica de LAPACK de Accelerate, no la nueva de 13.3, pero no se ha probado
+  en esas versiones. Revisado en la fase 6: ahora la versión mínima es macOS 11.
 
 ## Fase 1: plan (2026-12-17, antes de empezarla)
 
@@ -225,6 +336,162 @@ UComp7/
    en Windows (OpenBLAS + `delvewheel`), Linux (manylinux, `openblas-devel` + `auditwheel`) y
    macOS arm64 (Accelerate), cada *wheel* probado con las mismas llamadas. Solo se ejecuta al
    subir el repositorio (`publicarGitHub()`, con permiso del autor).
+
+## Fase 2: hecho
+
+- `ETS` es una clase cuyo constructor hace lo que la función `ETS` de R (`ETSsetup` y
+  `ETSvalidate`, y `v`); `ETSsetup` crea el objeto sin estimarlo (`ETS.__new__`). Los atributos
+  son los campos de la lista de R, en su orden. `ETSestim`, `ETSvalidate` y `ETScomponents`
+  trabajan sobre `copy.deepcopy(m)`. `ETSforecast` y `ETSsetup` toman `h = None` como el valor
+  por defecto de R (`max(2 * s, 6)` y `2 * s`), y `betaL`, `gammaL` = `None` como `alphaL`.
+- Llamada al núcleo (`_ets_call`): los mismos argumentos que en R; `u` como en R (`None`, un
+  vector es una fila, una matriz va tal cual y el núcleo la traspone si tiene más filas que
+  columnas); `h` se recalcula con `size(u)[1]` de R (longitud de un vector, filas de una
+  matriz). Con `bootstrap`, la semilla sale de `np.random.randint`. Un error del núcleo da
+  `UCompError(errorText)`.
+- `load_data(name)`: `Series` con `PeriodIndex` (`M` o `Q`) leída de `UComp/data/<name>.csv`.
+- Ayuda: *docstrings* numpydoc traducidas de los `.Rd`, con los argumentos completos en `ETS`,
+  `ETSsetup` y `ETSforecast` (en R, `@inheritParams`); `h` por defecto según la función.
+- Pruebas (46; las 8 de la fase 1 y 38 nuevas, unos 12 s): `test_ets.py` (los 19 casos de
+  `MATLAB/tests/test_ets.m` con sus tolerancias y motivos, más `DatetimeIndex`, que los verbos no
+  cambian la entrada y el orden de los atributos), `test_data.py` (valores exactos, inicio y
+  frecuencia de los siete conjuntos) y `test_examples.py` (cada función exportada tiene
+  *docstring* con «See Also» y sus ejemplos se ejecutan). Las referencias son las de MATLAB, sin
+  regenerar.
+- Diferencias con R medidas (MSVC + OpenBLAS): las log-verosimilitudes coinciden en 9 o más
+  cifras (MAM −6158.396384 / −6158.396383; MAdA de log(`gdp`) 150.443178 en los dos); `truep`
+  hasta 2.6e-5 de diferencia relativa media (MAdA), predicciones hasta 2e-6 y `yForV` hasta
+  4.8e-5 (MAdA, con β y γ en su límite). La identificación ANA de log(`airpas`) y Box-Cox
+  coinciden hasta el redondeo (1e-16).
+
+## Fase 3: hecho
+
+- `TETS(ETS)`: el constructor está en `__new__`, que devuelve el objeto de `TETSvalidate` (un
+  `TETS`) o, si no hay censura, el de `ETSvalidate` (un `ETS`, y entonces Python no llama a
+  `__init__`); `__init__` no hace nada y tiene la misma firma, para la ayuda. Sin argumentos,
+  `__new__` da un objeto vacío: lo usan `copy.deepcopy` y `TETSsetup`. Los métodos son los de
+  `ETS`, con `TETSvalidate` y `TETScomponents` (`_validated` y `_components`).
+- `TETSsetup` llama a `ETSsetup` (`lambda_ = 1`, `armaIdent` e `identAll` falsos, α en [0, 1]
+  por defecto) y añade `Ymin` e `Ymax` al final (después de `v`, como en la lista de R); con
+  censura cambia la clase a `TETS`. La prueba de censura es la de R: reciclado de vectores con su
+  aviso, `na.rm` y mínimo de nada igual a `Inf` con su aviso; `&&` evalúa la segunda parte solo
+  si hace falta. Un `ETS` de `ETSsetup` no tiene `Ymin` ni `Ymax` (`NULL` en R).
+- `TETSestim` usa siempre `TETSc`; `TETSvalidate` y `TETScomponents`, `ETSc` con un `ETS`
+  (`inherits(m, "ETS")` en R). Los límites se pasan al núcleo como vectores (da igual la
+  orientación, como en R); con *bootstrap*, la semilla va detrás de ellos.
+- Ayuda: la de R (la lista de modelos «Error: ? / A», «Trend: ? / N / A / Ad», «Seasonal: ? / N
+  / A», aunque se aceptan componentes M: ver los posibles errores de R de MATLAB; `p0` con σ²).
+  El ejemplo de `TETS` añade, como en MATLAB, uno con censura (ANA de log(`airpas`) recortada
+  abajo en 6).
+- Pruebas (13 nuevas en `test_tets.py`, más los 6 ejemplos): los casos de
+  `MATLAB/tests/test_tets.m` con sus tolerancias y motivos (`tets_tol`: criterios a 1e-6,
+  `truep`, `p` y componentes a 1e-3, predicciones a 1e-4), más `test_classes` (clase, copias y
+  que los verbos no cambian la entrada). Los cuantiles de tipo 7 de R son el método por defecto
+  de `numpy.quantile`. Pasan las 66 en unos 27 s.
+- Diferencias con R medidas (MSVC + OpenBLAS): log-verosimilitudes iguales en 9 o 10 cifras
+  (MNM de `airpas` censurada abajo −4379.795882 en los dos; ANM −4497.295204; MNM abajo y arriba
+  −3858.897785), salvo la identificación MAdM de log(`ipi`) censurada abajo y arriba
+  (708.769368 frente a 708.769380); predicciones hasta 1e-6, `yForV` hasta 7e-5 y componentes
+  hasta 2e-5 (MAdM).
+
+## Fase 4: hecho
+
+- `_uc.py` traduce `UCmodel.R`, `UCestim.R` y `UCS3functions.R` (más `UChp` y `getp0` de
+  `tools.R`) con la estructura de R y de MATLAB: `_uc_setup` (`UCsetup`), `_uc_command`
+  (`UCcommand`, que llama a `_core.UCompC` y reparte su salida en los campos) y los verbos, que
+  trabajan sobre `copy.deepcopy`. Los atributos de un `UComp` son los campos de la lista de R
+  en su orden (también sin `u` cuando R lo quita y con `hidden` al final tras estimar).
+- Se reproducen, como en MATLAB, los avisos de R al reciclar en `matrix()` (`_r_matrix`, como
+  `UCompWarning`) y los posibles errores de R de `MATLAB/DESIGN.md`: `UChp` no usa `lambda_`,
+  `getp0` siempre para con el error de `names`, y `UCdisturb` de un vector numérico da a `eta`
+  tantas columnas como estados, con las perturbaciones recicladas y el aviso de R.
+- `predict` usa `scipy.stats.t.ppf` con los grados de libertad de R (observaciones de `y` menos
+  parámetros); `tsdiag`, la ACF con `na.pass` y `Box.test` de Ljung-Box traducidos.
+- Pruebas (17 nuevas en `test_uc.py`, más 14 ejemplos de la ayuda): los casos de
+  `MATLAB/tests/test_uc.m` con sus tolerancias y motivos (`uc_tol`: criterios a 1e-5; `p`,
+  `coef`, `covp`, predicciones y componentes a 1e-3; texto 2e-3 relativo; los valores de `p`
+  por debajo de −5, varianzas casi nulas en una verosimilitud plana, solo se comparan por estar
+  por debajo de −5), más `test_print_plot`, `test_verbose` y `test_unchanged`. `expect_uc`
+  comprueba también los nombres de los atributos y su orden, los nombres de filas y columnas y
+  la primera fecha. Pasan las 97 en unos 59 s.
+- Diferencias con R medidas (MSVC + OpenBLAS; diferencia relativa media, como `all.equal`):
+  log-verosimilitudes iguales en 7 cifras o más (identificación de log(`airpas`) 55.725138
+  frente a 55.725139; `stepwise` de log(`gdp`) 227.410821 en los dos), salvo rw/equal de
+  log(`airpas`) (47.671192 frente a 47.671108) y rw/different (64.235044 frente a 64.234912),
+  donde Python acaba algo más arriba; `p` (sin las varianzas casi nulas) hasta 2.7e-4;
+  predicciones hasta 5.8e-5, sus varianzas hasta 4.1e-5 y componentes hasta 1.7e-5. `covp`
+  coincide hasta 1e-10 o mejor salvo la ARMA identificada de log(`ipi`) (8.2e-5) y el ciclo de
+  log(`USgdp`) (0.48, inversa de una hessiana numérica mal condicionada; MATLAB tenía lo mismo y
+  la prueba no la compara). `UChp`: 6.5e-8.
+
+## Fase 5: hecho
+
+- `_tools.py` traduce las herramientas de `R/tools.R` (y `invBoxCox` y `auxInvBoxCox` de
+  `R/ETSS3functions.R`) con la estructura de las de MATLAB: el cálculo de cada herramienta de
+  diagnóstico en una función privada (`_sum_stats_table`, `_ident_table`, `_cusum_data`,
+  `_var_test_table`) que comparten la función pública y `tests`, y el dibujo en otra
+  (`_draw_bar`, `_draw_gauss`, `_draw_cusum`).
+- `_stats.py` tiene lo que R toma de `base` y `stats`, sin depender de cómo lo hace scipy:
+  `round` de R ≥ 4.0 (el `round()` de Python, no el de numpy, que redondea al par),
+  `quantile` de tipo 7, `acf` con `na.pass`, `Box.test` de Ljung-Box (1 − `pchisq`, como R;
+  `tsdiag` de UC lo usa ahora también), `shapiro.test` (`swilk.c`, traducido de MATLAB),
+  `density` (`bw.nrd0`, agrupación lineal y FFT), `var.test` y el formato de `print` de
+  matrices y `data.frame` (`formatReal`, para el texto de `tests`). scipy se usa solo para las
+  distribuciones (normal, t, F, χ²).
+- La entrada de las herramientas de diagnóstico puede ser una serie con fechas, un vector o un
+  modelo (`ETS`, `TETS` o `UComp`: sus residuos). Como en R, «Data points» y «Missing» de
+  `sumStats` de un modelo son el número de campos del objeto y de los que son un solo `NaN`;
+  como los atributos de los objetos de Python son los campos de R, aquí coinciden con R (en
+  MATLAB no).
+- `slide`, `slideAux` y `plotSlide` reproducen el comportamiento de R anotado en MATLAB (el
+  primer origen con la serie entera, los datos hasta `orig + j` sea cual sea `step`, la ventana
+  que crece) y sus errores ("wrong sign in 'by' argument", "number of items to replace is not a
+  multiple of replacement length"). `forecFun` recibe la serie como se dio (`Series` o
+  `ndarray`) y puede devolver un `DataFrame` (sus columnas son los nombres de los métodos) o un
+  *array*.
+- Pruebas (13 nuevas en `test_tools.py`, más 17 ejemplos): los casos de
+  `MATLAB/tests/test_tools.m` con sus tolerancias (1e-10 o 1e-12; el texto de `tests`,
+  idéntico; el de `tests` de un ETS, con `expect_text` a 1e-3), más `slide` en paralelo,
+  `slideAux`, argumentos por nombre para `forecFun` y los errores de `slide` y `plotSlide`.
+  `test_examples.py` importa ahora `matplotlib.pyplot` (antes funcionaba solo porque algún
+  ejemplo anterior lo importaba). Pasan las 127 en unos 65 s.
+- Diferencias con R medidas: del orden del redondeo. Shapiro-Wilk hasta 1.8e-15 (relativa);
+  densidad, curva normal, recta del QQ, CUSUM y `Accuracy` hasta 3e-16; histograma, puntos del
+  QQ y `sumStats`, idénticos. El texto de `tests` (tres casos) es idéntico al de R.
+
+## Fase 6: hecho
+
+- `README.md` (la página de PyPI): instalación, cambio desde la 1.1.7 (`pip install "UComp<7"`
+  para el código antiguo), ejemplo, funciones, tipos, diferencias con R, pruebas y licencias.
+  Enlaces y logo con direcciones absolutas de GitHub (PyPI no resuelve las relativas).
+  `tests/test_readme.py` ejecuta su código. El README del repositorio (`github/README.md`)
+  tiene ahora la carpeta `Python-package/`, la instalación con pip y un ejemplo en Python.
+- `pyproject.toml`: palabras clave, clasificadores (Python 3.10 a 3.14, sistemas), enlaces
+  (repositorio, documentación, incidencias, paquete R) y licencias. Las *wheels* llevan, además
+  de UComp (GPL-3.0-only), Armadillo compilado (Apache-2.0, que pide distribuir su `NOTICE`),
+  OpenBLAS y LAPACK (BSD-3-Clause, que piden reproducir su aviso en las distribuciones binarias)
+  y, en Linux, `libgfortran` y `libquadmath` (GPL-3.0 con la excepción de GCC). Van en
+  `license-files` (`LICENSE`, `LICENSES_bundled.txt` con los textos de OpenBLAS y LAPACK,
+  descargados de su repositorio en la versión 0.3.34, y `cpp/armadillo/LICENSE.txt` y
+  `NOTICE.txt`) y en la expresión `license` (PEP 639).
+- macOS: versión mínima 11.0 en lugar de 13.3 (que venía de una guía genérica para la interfaz
+  nueva de LAPACK de Accelerate). Armadillo declara y llama a los símbolos clásicos
+  (`dgetrf_`…), que existen en todas las versiones, y con 11.0 el compilador comprueba la
+  biblioteca de C++ contra esa versión. Las *wheels* quedan con la etiqueta `macosx_11_0` y se
+  instalan desde macOS 11 (antes, desde 13.0 aunque se compilaban para 13.3). Sin probar aún
+  en GitHub Actions.
+- GitHub Actions: trabajo nuevo `oldest` que instala la *wheel* de Linux para Python 3.10 con
+  las versiones mínimas de `pyproject.toml` (numpy 1.24, scipy 1.10, pandas 2.0, matplotlib
+  3.7) y pasa las pruebas. Esas cotas no se habían probado nunca.
+- `publicarGitHub()` ya copiaba `Python/` desde la fase 1; no necesita más cambios
+  (`cpp/armadillo` y `cpp/openblas` siguen fuera).
+- Construido aquí (Python 3.14, MSVC, OpenBLAS oficial): el *sdist* (688 ficheros, 0.8 MB, con
+  Armadillo) y, a partir de él, la *wheel* de Windows (0.6 MB; 14 MB tras `delvewheel`, con
+  `libopenblas` y `msvcp140` con nombre único). La *wheel* lleva los siete CSV de datos (no
+  estaba comprobado) y las cuatro licencias en `dist-info/licenses`. `twine check --strict`
+  pasa con los dos. Instalada en un entorno virtual nuevo (temporal, en la carpeta de la
+  sesión, borrado después), con lo que pip trae de PyPI (numpy 2.5.5, scipy 1.18.1, pandas
+  3.1.2, matplotlib 3.11.2) y pytest: pasan las 128 pruebas desde fuera del código fuente.
 
 ## Correspondencia R → Python
 
@@ -249,8 +516,11 @@ Los métodos S3 pasan a ser métodos de la clase.
 | `ETS`, `ETSsetup`, `ETSforecast`, `ETSestim`, `ETSvalidate`, `ETScomponents` | mismos nombres | constructor/verbo |
 | `TETS`, `TETSsetup`, `TETSforecast`, `TETSestim`, `TETSvalidate`, `TETScomponents` | mismos nombres; sin censura devuelven un `ETS`, como en R (en Python una función puede devolver otra clase, a diferencia del constructor de MATLAB) | constructor/verbo |
 | `box.cox`, `inv.box.cox` | `box_cox`, `inv_box_cox` | utilidad |
-| `invBoxCox`, `auxInvBoxCox`, `Accuracy`, `slide`, `plotSlide`, `slideAux` | mismos nombres y argumentos | utilidad |
-| `tests`, `tsDisplay`, `sumStats`, `gaussTest`, `ident`, `plotBar`, `plotAcfPacf`, `cusum`, `varTest` | mismos nombres y argumentos | utilidad |
+| `invBoxCox(y, yVar, lambda, const = 2)`, `auxInvBoxCox` | mismos nombres y argumentos (`lambda_`); `invBoxCox` de un vector da un `DataFrame` con columnas `y`, `conf-` y `conf+` y de lo demás un `dict` con esas claves (la lista de R) | utilidad |
+| `Accuracy(py, y, stdpy = NULL, pval = 95, s = frequency(y), collectFun = mean)` | `Accuracy(py, y, stdpy=None, pval=95, s=None, collectFun=np.mean)` (`s=None` es la frecuencia de `y`); devuelve un `DataFrame` con los métodos (columnas de `py`) como índice | utilidad |
+| `slide(y, orig, forecFun, ..., h = 12, step = 1, output = TRUE, window = NA, parallel = FALSE)` | `slide(y, orig, forecFun, *args, h=12, step=1, output=True, window=np.nan, parallel=False, **kwargs)`; devuelve un `SlideArray` (ver «Fase 5: hecho») | utilidad |
+| `plotSlide(py1, y, orig, step = 1, errorFun, collectFun = mean)`, `slideAux` | mismos nombres y argumentos (`errorFun=None` da el error de R si falta) | utilidad |
+| `tests`, `tsDisplay`, `sumStats`, `gaussTest`, `ident`, `plotBar`, `plotAcfPacf`, `cusum`, `varTest` | mismos nombres y argumentos; las tablas son `DataFrame` y los gráficos, figuras de matplotlib | utilidad |
 | datos `airpas`, `ch4`, `gdp`, `ipi`, `OECDgdp`, `sales`, `USgdp` | `load_data("airpas")`… | datos |
 | `UCompC`, `ETSc`, `TETSc` (Rcpp) | `UComp._core` | interna |
 | `DAYforecast`, `WEEKforecast`, `size`, `plus_one`, `extract`, `colMedians`, `rowMedians`, `removeNaNs`, `conv` | no se traducen (decisión 3) | — |
@@ -259,20 +529,28 @@ Argumentos con punto en R: `n.ahead` → `n_ahead`, `gof.lag` → `gof_lag`. Arg
 `lambda_` (`UC`, `UCsetup`, `UCforecast`, `ETS`…, `UChp`, `box_cox`…). Los métodos de las
 clases se deciden en su fase con el mismo criterio; cualquier otro cambio de nombre, a esta tabla.
 
-## Tipos (propuesta; se fija en las fases 2 a 5)
+## Tipos (fijados para ETS en la fase 2 y para UC en la fase 4)
 
 | R | Python |
 |---|---|
-| `ts` | `pandas.Series` con `PeriodIndex` (frecuencia 12 `M`, 4 `Q`, 1 `Y`), o con `DatetimeIndex` regular de esas frecuencias (se pasa a `PeriodIndex`); un `ndarray` o una lista son una serie sin fechas de periodo 1, con `s`/`periods` como en R |
-| resultados con fechas (`yFor`, `yForV`, `comp`, `a`, `P`, `v`…) | `Series`/`DataFrame` con el `PeriodIndex` que sigue a `y`; sin fechas, `ndarray` (o `DataFrame` con índice 1, 2, … donde R tiene nombres de columna) |
+| `ts` | `pandas.Series` con `PeriodIndex` (frecuencia de `frequency()`: 12 / meses por paso si divide a 12, es decir, `M` 12, `Q` 4, `Y` 1), o con `DatetimeIndex` regular (se pasa a `PeriodIndex`); un `DataFrame` de una columna es esa columna. Se guarda en `m.y` así convertida, como `as.ts(y)` en R. Con otra frecuencia (días, semanas…) hay que dar `s`, y los resultados siguen ese paso |
+| vector numérico (R lo hace `ts` de frecuencia 1 con `as.ts`) | `ndarray`, lista o `Series` con otro índice: se guarda como `ndarray`, y los resultados llevan los tiempos de R como índice entero (`y` 1, 2, …, n; predicciones n + 1, …), igual que el `ts` de R |
+| resultados con fechas (`yFor`, `yForV`, `comp`, `v`…) | `Series` (`yFor`, `yForV`; `v` es la columna `Error` de `comp`) y `DataFrame` (`comp`, con los nombres de los componentes; `ySimul`, h × `nSimul`, columnas 0, 1, …) con el `PeriodIndex` que sigue a `y`, o el índice entero de arriba. `comp` cubre también el horizonte de predicción, como en R |
+| `p`, `truep`, `criteria` de ETS (matrices n × 1 sin nombres) | `ndarray` de una dimensión |
+| `lambda` (campo y argumento) | `lambda_` (palabra reservada en Python) |
+| `table` de ETS (`""` sin validar) | `list[str]` con las líneas del núcleo (cada una con su `\n`); `[]` sin validar. `print(m)` escribe `" ".join(table)`, que es lo que escribe `cat(table)` |
 | matrices con nombres de columna (`comp`, `compV`, `a`, `P`) | `DataFrame` con esos nombres de columna |
 | vectores con nombres (`p` y `coef` de UC, `getp0`) | `Series` con los nombres como índice |
 | `covp` de UC | `DataFrame` con los nombres en filas y columnas |
-| `table` (líneas de la validación) | `list[str]`; se escribe como `cat(table)` |
+| `table` (líneas de la validación) | `list[str]`; se escribe como `cat(table)`. En UC, `np.nan` sin validar (`NA` en R) |
+| UC con `y` vector numérico (R no lo convierte en `ts`: sus resultados no tienen tiempos) | vectores (`yFor`, `yFit`, `v`…) como `ndarray` de una dimensión; matrices con nombres (`comp`, `a`, `P`…) como `DataFrame` con índice 0, 1, …; sin nombres (`eta`, `eps`), `ndarray` |
+| ts de UC con una columna y sin nombres (`yFor`, `eta`, `eps`…; R los llama `Series 1`) | `Series` con el nombre del campo; con varias columnas, `DataFrame` con columnas `Series 1`, `Series 2`… |
+| campos de UC que R no crea o quita (`u` sin entradas, `hidden`, `compV`; `NULL` en R) | no están en `vars(m)`, pero `m.u`, `m.hidden` y `m.compV` dan `None`, como `m$u` en R; otro atributo inexistente da `AttributeError` |
 | `NULL`, `NA`, `TRUE`/`FALSE` | `None`, `np.nan`, `True`/`False` |
 | `stop(msg)` | excepción `UCompError` (subclase de `ValueError`) con el texto de R |
 | `warning(msg)` | `warnings.warn(msg, UCompWarning)` |
-| `logLik` (con atributos `df` y `nobs`) | a decidir en la fase 4 (un `float` con `df` y `nobs` accesibles) |
+| `logLik` (con atributos `df` y `nobs`) | `LogLik`, subclase de `float` con atributos `df` y `nobs`; se muestra como en R (`'log Lik.' 47.67119 (df=2)`) |
+| `predict.UComp` (matriz `ts` con columnas `frcst`, `lower`, `upper`) | `DataFrame` con esas columnas y las fechas que siguen a `newdata` (o a `y`) |
 
 Posiciones que ve el usuario (observaciones de un *outlier*, `orig` de `slide`): con la
 numeración de R (desde 1), porque son números de observación de la tabla impresa de R, no
@@ -290,11 +568,68 @@ Las de MATLAB que no dependen del lenguaje, previstas también aquí:
 - `box.cox` → `box_cox`, `inv.box.cox` → `inv_box_cox`, `n.ahead` → `n_ahead`, `gof.lag` →
   `gof_lag`, `lambda` → `lambda_`.
 - `coef` como función del módulo (ver «Correspondencia»).
+- Fase 2 (ETS):
+  - `m.lambda_` en lugar de `m$lambda`, y `m.table == []` en lugar de `""` sin validar (ver
+    «Tipos»).
+  - `print(m)`, `m` en la consola y `m.summary()`: el `__repr__` de `ETS` hace lo que
+    `print.ETS` (valida el modelo si no lo está, sobre una copia, y escribe la tabla). Por eso
+    mostrar un objeto sin validar en la consola o en un depurador lo estima.
+  - `m.plot()`: un panel de matplotlib por componente (como `plot.ts` de R), con el título
+    "Time Series Decomposition"; devuelve la figura.
+  - Errores que solo existen en Python (tipo de `y`, fechas irregulares, frecuencia que no se
+    deduce de las fechas: "The frequency of y cannot be deduced from its dates: supply s!!"),
+    como en MATLAB. `load_data` con un nombre desconocido da `UCompError`.
+- Fase 3 (TETS):
+  - `TETS` es subclase de `ETS`, así que `isinstance(m, ETS)` es cierto para un `TETS` (en R,
+    `inherits(m, "ETS")` es falso). Las funciones eligen el núcleo con `isinstance(m, TETS)`,
+    que es lo que hace R con la clase. A diferencia de MATLAB, no hay más divergencia: `TETS(...)`,
+    `TETSsetup` y `TETSforecast` devuelven un `ETS` cuando no hay censura, como en R.
+  - Avisos de R en la prueba de censura («longer object length is not a multiple of shorter
+    object length», «no non-missing arguments to min; returning Inf»): `UCompWarning`.
+
+- Fase 4 (UC):
+  - `print(m)`, `m` en la consola y `m.summary()` validan, como `print.UComp` (sobre una copia y
+    sin escribir nada más que la tabla), igual que en ETS.
+  - `m.tsdiag()`: las tres gráficas de `tsdiag` de R en una figura de matplotlib (residuos
+    estandarizados, ACF de los residuos con retardos en años como R, p-valores de Ljung-Box);
+    devuelve la figura. `m.plot()`, como en ETS.
+  - Un `y` con fechas de frecuencia desconocida (días, semanas…) sin `periods` da el error
+    "The frequency of y cannot be deduced from its dates: supply periods!!" (solo en Python).
+
+- Fase 5 (herramientas):
+  - Gráficos de matplotlib, no de ggplot2: cada función dibuja en una figura nueva y la devuelve
+    (`gaussTest`, `cusum`, `plotAcfPacf`, `tsDisplay`); `plotBar` dibuja en los ejes actuales
+    y los devuelve; `ident`, `tests` y `plotSlide` devuelven lo mismo que en R y dejan la figura
+    como figura actual. Los objetos llevan un `gid` con el que las pruebas leen sus datos.
+  - `runFromTest(s)=True`: `gaussTest` devuelve un `dict` con `W` y `p_value` (R, la lista con
+    los dos gráficos y `shapiro.test`), `cusum` un `dict` con sus líneas (`cusum`, `cusumBand`,
+    `cusumsq`, `cusumsqBand`, `t`; R, los dos gráficos) y `plotAcfPacf` `None`. Como en MATLAB.
+  - `slide` devuelve un `SlideArray`: un `numpy.ndarray` con el atributo `methods` (los
+    `dimnames(py)[[3]]` de R, que numpy no tiene); `plotSlide` lo usa para la leyenda.
+  - `slide(..., parallel=True)` usa procesos (`ProcessPoolExecutor`, núcleos − 1 como R):
+    `forecFun` debe poderse serializar (definida en un módulo, no una `lambda`).
+  - `collectFun` de `Accuracy` y `plotSlide` recibe los valores sin los ausentes (en R se le
+    pasa `na.rm = TRUE`).
+  - `tests` devuelve una lista de líneas (el vector de caracteres de R); `print("".join(out))`
+    es `cat(out)`.
 
 ## Posibles errores de R
 
 Los encontrados al traducir a MATLAB (`MATLAB/DESIGN.md`, «Posibles errores de R») se reproducen
 igual, salvo lo que decida el autor; los nuevos se anotan aquí.
+
+Fase 5 (2026-12-18). Corregido en R con permiso del autor («sí, corrige ident en R»; decisión 25
+de `UComp7/DESIGN.md`); MATLAB y Python ya daban el resultado correcto:
+
+- `ident` con `nCoef = 1` (también `tests` de series de menos de 8 datos anuales, donde
+  `min(25, n / 4)` da 1): el bucle de la PACF es `for (i in 1:(nCoef - 1))`, que con
+  `nCoef = 1` recorre `1:0`, es decir, i = 1 y 0. La PACF queda de longitud 2 y R devuelve una
+  tabla de dos filas, la segunda repetida, con SPACF `NA` en las dos: con los 40 primeros datos
+  de log(`airpas`), `ident(x, nCoef = 1, runFromTests = TRUE)` da dos filas con SACF 0.773 y
+  SPACF `NA`. Debería dar una fila con SPACF igual a SACF (0.773), que es lo que dan MATLAB y
+  Python (el bucle `1:0` está vacío en MATLAB y `range(1, 1)` en Python). En R es ahora
+  `for (i in seq_len(nCoef - 1))`; las referencias `ident_one` y `tests_short` de `tools_diag` lo
+  comprueban.
 
 ## Referencias y pruebas
 
