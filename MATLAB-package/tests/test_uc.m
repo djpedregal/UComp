@@ -39,11 +39,14 @@ expect_uc(tc, UC(la(), model="rw/different/arma(0,0)"), ...
 end
 
 function test_forecast(tc)
-% rw/equal/arma(0,0) here and in test_steps, test_methods and test_tsdiag.
-% Not llt/equal/arma(0,0): its slope variance goes to zero on a flat
-% likelihood and MATLAB R2023b stops elsewhere (39.49 for 40.14 in R)
+% rw/equal/arma(0,0) of log(ipi) here and in test_steps, test_methods and
+% test_tsdiag: every variance far from the zero-variance rule of the core
+% (reference/make_reference.R). Not log(airpas): with llt/equal/arma(0,0) the
+% slope variance goes to zero on a flat likelihood and MATLAB R2023b stops
+% elsewhere (39.49 for 40.14 in R), and with rw/equal/arma(0,0) the irregular
+% is not identified (the macOS arm64 wheel of Python removed it)
 r = read_ref(ref_file("uc_forecast"));
-expect_uc(tc, UCforecast(la(), model="rw/equal/arma(0,0)"), r.forecast, uc_tol());
+expect_uc(tc, UCforecast(li(), model="rw/equal/arma(0,0)"), r.forecast, uc_tol());
 end
 
 % ---- UCsetup, then each verb -----------------------------------------------------
@@ -51,7 +54,7 @@ end
 function test_steps(tc)
 r = read_ref(ref_file("uc_steps"));
 tol = uc_tol();
-m0 = UCsetup(la(), model="rw/equal/arma(0,0)");
+m0 = UCsetup(li(), model="rw/equal/arma(0,0)");
 expect_uc(tc, m0, r.setup, tol);
 m1 = UCestim(m0);
 expect_uc(tc, m1, r.estim, tol);
@@ -70,7 +73,7 @@ end
 function test_methods(tc)
 r = read_ref(ref_file("uc_methods"));
 tol = uc_tol();
-y = la();
+y = li();
 mu = UC(y, model="rw/equal/arma(0,0)");
 m1 = UCestim(UCsetup(y, model="rw/equal/arma(0,0)"));
 [ll, df, nobs] = logLik(mu);
@@ -103,7 +106,7 @@ function test_tsdiag(tc)
 % The numbers of the three plots: acf(v, na.action = na.pass) and the p values
 % of Box.test(v, i, "Ljung-Box"), i = 1, ..., gof_lag
 r = read_ref(ref_file("uc_tsdiag"));
-y = la();
+y = li();
 m1 = UCestim(UCsetup(y, model="rw/equal/arma(0,0)"));
 v = UCfilter(m1).v;
 f = figure(Visible = "off");
@@ -115,10 +118,11 @@ tc.verifyEqual(string(arrayfun(@(a) string(a.Title.String), ax)), ...
 expect_ref(tc, findobj(ax(1), Type = "stem").YData, v.v, 1e-12, "residuals");
 % (the acf of the innovations, with their tolerance in test_steps: 1.6e-4 here)
 expect_ref(tc, findobj(ax(2), Type = "stem").YData, r.acf, uc_tol().comp, "acf");
-expect_ref(tc, findobj(ax(3), Type = "line").YData, r.pval, 1e-4, "Ljung-Box p values");
+% (the p values amplify the differences of the acf: 5.7e-4 on average in Python)
+expect_ref(tc, findobj(ax(3), Type = "line").YData, r.pval, 2e-3, "Ljung-Box p values");
 tl = tsdiag(m1, gof_lag=5);
 ax = flip(findobj(tl, Type = "axes"));
-expect_ref(tc, findobj(ax(3), Type = "line").YData, r.pval5, 1e-4, "Ljung-Box p values");
+expect_ref(tc, findobj(ax(3), Type = "line").YData, r.pval5, 2e-3, "Ljung-Box p values");
 tc.verifyEqual(r.estim, "ok");
 % R stops when u is NULL (objects of UC without inputs)
 tc.verifyEqual(r.uc, "error");
@@ -268,6 +272,12 @@ end
 
 function y = la()
 y = logy(load_data("airpas"));
+end
+
+function y = li()
+% log(ipi): rw/equal/arma(0,0) in test_forecast, test_steps, test_methods and
+% test_tsdiag
+y = logy(load_data("ipi"));
 end
 
 function y = logy(y)

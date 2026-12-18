@@ -255,14 +255,21 @@ if ("uc" %in% topics) {
     # The help example is llt/different/arma(0,0): R and MATLAB stop at different
     # local optima (40.14 and 40.43), so rw/different/arma(0,0) is used instead
     ref(uc_ref(UC(la, model = "rw/different/arma(0,0)")), "uc_model"); tm("model")
-    # llt/equal/arma(0,0) is not used in forecast, steps, methods and tsdiag:
-    # its slope variance goes to zero on a flat likelihood, and other MATLAB
-    # releases stop elsewhere (39.49 for 40.14 in R); rw/equal/arma(0,0) does
-    # not move when the series is perturbed (relative 1e-10)
-    ref(list(forecast = uc_ref(UCforecast(la, model = "rw/equal/arma(0,0)"))), "uc_forecast"); tm("forecast")
+    # Forecast, steps, methods and tsdiag: rw/equal/arma(0,0) of log(ipi), with
+    # every variance far from the zero-variance rule of quasiNewtonBSM (score
+    # below -10): level 1.92e-4 (|T| 5.65), seasonal 1.57e-6 (score -6.68),
+    # irregular concentrated out; p moves at most 1.5e-4 when the series is
+    # perturbed (relative 1e-8 and 1e-6). Not log(airpas): llt/equal/arma(0,0)
+    # has its slope variance going to zero on a flat likelihood (39.49 for
+    # 40.14 in other MATLAB releases), and in rw/equal/arma(0,0) the irregular
+    # is not identified (4.1e-8, |T| 0.0000, score -8.5): p moved up to 1.0
+    # with those perturbations, and the macOS arm64 wheel of Python crossed -10
+    # and removed the irregular
+    li <- log(ipi)
+    ref(list(forecast = uc_ref(UCforecast(li, model = "rw/equal/arma(0,0)"))), "uc_forecast"); tm("forecast")
 
     # UCsetup, then each verb on the estimated model
-    m0 <- UCsetup(la, model = "rw/equal/arma(0,0)")
+    m0 <- UCsetup(li, model = "rw/equal/arma(0,0)")
     m1 <- UCestim(m0)
     ref(list(setup = uc_ref(m0, FALSE), estim = uc_ref(m1, FALSE),
              validate = uc_ref(UCvalidate(m1, FALSE), FALSE),
@@ -273,7 +280,7 @@ if ("uc" %in% topics) {
              validate_text = capture.output(invisible(UCvalidate(m1)))), "uc_steps"); tm("steps")
 
     # Methods
-    mu <- UC(la, model = "rw/equal/arma(0,0)")
+    mu <- UC(li, model = "rw/equal/arma(0,0)")
     ll <- logLik(mu)
     ref(list(logLik = as.numeric(ll), df = attr(ll, "df"), nobs = attr(ll, "nobs"),
              AIC = AIC(mu), BIC = BIC(mu), coef = coef(mu), coef_estim = coef(m1),
@@ -281,8 +288,8 @@ if ("uc" %in% topics) {
              fitted = fitted(mu), fitted_estim = err_msg(fitted(m1)),
              predict = predict(mu), predictTime = ts_info(predict(mu)),
              predict_level = predict(mu, level = 0.8), predict_h = predict(mu, n.ahead = 6),
-             predict_new = predict(mu, newdata = window(la, end = c(2010, 12))),
-             predict_newTime = ts_info(predict(mu, newdata = window(la, end = c(2010, 12))))),
+             predict_new = predict(mu, newdata = window(li, end = c(2010, 12))),
+             predict_newTime = ts_info(predict(mu, newdata = window(li, end = c(2010, 12))))),
         "uc_methods"); tm("methods")
 
     # tsdiag: the numbers of its plots (an object of UCestim, whose u is a

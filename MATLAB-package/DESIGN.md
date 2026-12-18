@@ -70,6 +70,11 @@ núcleo, mediante un MEX. Solo se escriben en MATLAB las envolturas y lo que en 
   (https://github.com/djpedregal/UComp/releases/tag/v7.0.0) con `UComp.mltbx` adjunto al
   crearla (ver «Distribución»). Falta enlazar File Exchange, que necesita la cuenta de MathWorks
   del autor en el navegador.
+- 2026-12-18. Desde la versión Python (su *wheel* de macOS arm64 quitaba el irregular): las
+  pruebas de UC con rw/equal/arma(0,0) pasan de log(`airpas`) a log(`ipi`), con sus referencias
+  regeneradas (visto bueno del autor: «sí, haz los cambios con log(ipi) y pasa las pruebas»; ver
+  «UC (fase 4)», «Casos descartados»). Pasan las 15 de UC con R2026b; `test_examples` falla en
+  esta máquina por la toolbox UComp 7.0.0 instalada (ver «Cómo seguir»).
 
 ## Cómo seguir (actualizado el 2026-12-17)
 
@@ -78,6 +83,13 @@ siguiente sin su visto bueno.
 
 **Pendiente del autor**: enlazar File Exchange al repositorio (pasos en «Distribución», «Fase 7»)
 y comprobar que la página de File Exchange ofrece `UComp.mltbx`.
+
+**Aviso (2026-12-18)**: en la máquina de las fases 0 a 2 hay instalada como complemento la
+toolbox UComp 7.0.0 (`D:\Archivos de Programa\MATLAB\AddOns\UComp@7.0.0`, del 2026-12-17).
+Con ella, `help("UComp")` devuelve su índice (`Contents.m`) en lugar de la ayuda de la clase,
+también tras quitarla de la ruta, y `test_examples` falla («UComp: no Examples section»); las
+otras 61 pasan. En GitHub Actions, sin la toolbox, pasa. Para pasar las pruebas aquí, desactivarla
+o desinstalarla (decisión del autor; no se ha tocado).
 
 **Versiones siguientes**: cambiar la versión en `Contents.m` (y `DESCRIPTION` y `ChangeLog` en R),
 `publicarGitHub("mensaje")`, comprobar el flujo y publicar una *release* nueva en GitHub (mejor
@@ -670,6 +682,14 @@ la divergencia»; anotada en «Divergencias respecto a R»):
   - llt/different/arma(0,0) de log(`airpas`), el ejemplo de la ayuda: R y MATLAB acaban en
     óptimos locales distintos (log-verosimilitud 40.14 y 40.43). Se sustituyó por
     rw/different/arma(0,0), que coincide.
+  - rw/equal/arma(0,0) de log(`airpas`) en `test_forecast`, `test_steps`, `test_methods` y
+    `test_tsdiag` (2026-12-18): el irregular no está identificado (varianza 4.1e-8, |T| = 0) y
+    su *score* sin concentrar (−8.5 en R) está cerca del umbral de varianza nula del núcleo
+    (menor que −10 con |gradiente| < 1e-4); con la serie perturbada en 1e-8, `p` se mueve hasta
+    1.0, y la *wheel* de Python para macOS arm64 lo cruzó y quitó el componente. Se sustituyó por
+    rw/equal/arma(0,0) de log(`ipi`): nivel 1.92e-4 (|T| 5.65), estacional 1.57e-6 (*score*
+    −6.68), irregular concentrado; `p` se mueve como mucho 1.5e-4 con perturbaciones de 1e-8 y
+    1e-6. Los p-valores de Ljung-Box de `test_tsdiag` se comparan a 2e-3 (5.7e-4 en Python).
   - Identificación con `bic` de log(`gdp`) (rw/none/equal/none): mismo óptimo a 9 cifras, pero
     R para con "Gradient convergence" y MATLAB con "Function convergence". Se sustituyó por
     log(`USgdp`).

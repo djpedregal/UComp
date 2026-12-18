@@ -78,11 +78,11 @@ siguiente sin su visto bueno.
 empieza la fase 7 (y si se sube ya a GitHub). Al retomar:
 
 - Preguntar antes de empezar la fase 7 si el autor no lo ha dicho ya.
-- Lo último subido a GitHub es el commit 1377503 (2026-12-18; las fases 2 a 6 en 123f423 y las
-  correcciones de pandas 2 y de `boxcox` en 1377503), con el flujo `Python` fallido solo en
-  macOS (ver «Fase 6: hecho»). La tolerancia de `p` de TETS en macOS (ver «Fase 6: hecho»)
-  solo está aquí. Hay que subirla, con permiso del autor, y ver que el flujo pasa entero antes
-  de seguir con la fase 7.
+- Lo último subido a GitHub es el commit 9926b52 (2026-12-18; las fases 2 a 6 en 123f423 y dos
+  rondas de correcciones), con el flujo `Python` fallido solo en la *wheel* de macOS arm64 por
+  el caso `rw/equal/arma(0,0)` de log(airpas) de UC (ver «Fase 6: hecho»). Ese caso ya se
+  cambió por log(ipi) aquí (R, Python y MATLAB); falta subirlo, con permiso del autor, y ver que
+  los flujos `Python` y `MATLAB` pasan enteros antes de la fase 7.
 - MATLAB: solo falta que el autor enlace File Exchange con la *release* v7.0.0 (ver
   `MATLAB/DESIGN.md`).
 - En esta máquina, `D:/dev/ucomp-venv` tiene UComp instalado en modo editable (2026-12-18), con
@@ -513,7 +513,26 @@ UComp7/
   falló en `test_steps` y `test_options` de TETS, el mismo modelo automático de log(gdp)
   censurada: `p` difería 1.36e-3 en media (tolerancia 1e-3), con los criterios a 1e-6 y
   `truep` a 1e-3 (en MATLAB, 1.05e-3 con el modelo AAdA de esa serie). Tolerancia de `p` a
-  3e-3 en esos dos casos, como en los otros de log(gdp) censurada. Sin subir aún.
+  3e-3 en esos dos casos, como en los otros de log(gdp) censurada.
+- Tercera subida (commit 9926b52): pasan Linux, Windows, el *sdist* y la *wheel* de macOS
+  x86_64 (Python 3.10). Falla la de macOS arm64 (Python 3.10) en `test_forecast`,
+  `test_steps` y `test_print_plot` de UC, los tres con `rw/equal/arma(0,0)` de log(airpas): el
+  irregular sale con varianza cero y se quita el componente (tabla con una línea menos, `covp`
+  NaN, sin columna `Irregular`). En ese modelo el irregular no está identificado (varianza
+  4e-8, |T| 0.0000) y su *score* sin concentrar queda cerca del umbral de varianza nula de
+  `quasiNewtonBSM` (menor que −10 con |gradiente| < 1e-4): unos −8.5 en R y −9.7 en Windows;
+  en arm64 lo cruza. Es fragilidad del caso de prueba, no un error. Siguen sin probarse las
+  demás *wheels* de arm64 y `oldest`.
+- Con el visto bueno del autor («sí, haz los cambios con log(ipi) y pasa las pruebas»), ese caso
+  pasa a rw/equal/arma(0,0) de log(ipi) en R (`reference/make_reference.R`), Python y MATLAB:
+  nivel 1.92e-4 (|T| 5.65), estacional 1.57e-6 (*score* −6.68), irregular concentrado; con la
+  serie perturbada (1e-8 y 1e-6, cinco semillas) `p` se mueve como mucho 1.5e-4 (con
+  log(airpas), hasta 1.0). Ya se usaba en `tests_model` de las herramientas, que pasa en arm64.
+  Al regenerar `uc` cambian solo `uc_forecast`, `uc_steps`, `uc_methods` y `uc_tsdiag`. Los
+  p-valores de Ljung-Box de `test_tsdiag` amplifican la diferencia de la ACF (4e-5) y difieren
+  5.7e-4 en media: tolerancia 2e-3 (antes 1e-4). Pasan las 128 de Python y las 15 de UC de
+  MATLAB (R2026b); en MATLAB falla `test_examples` por la toolbox instalada en esta máquina
+  (ver `MATLAB/DESIGN.md`, «Cómo seguir»). Sin subir aún.
 
 ## Correspondencia R → Python
 
