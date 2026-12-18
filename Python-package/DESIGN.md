@@ -78,10 +78,11 @@ siguiente sin su visto bueno.
 empieza la fase 7 (y si se sube ya a GitHub). Al retomar:
 
 - Preguntar antes de empezar la fase 7 si el autor no lo ha dicho ya.
-- Lo último subido a GitHub es el commit 123f423 (fases 2 a 6, 2026-12-18), con el flujo
-  `Python` fallido (ver «Fase 6: hecho»). Las correcciones (lectura exacta de los CSV con
-  pandas 2 y tolerancia de `boxcox` en `test_options`) solo están aquí; hay que subirlas, con
-  permiso del autor, y ver que el flujo pasa antes de seguir con la fase 7.
+- Lo último subido a GitHub es el commit 1377503 (2026-12-18; las fases 2 a 6 en 123f423 y las
+  correcciones de pandas 2 y de `boxcox` en 1377503), con el flujo `Python` fallido solo en
+  macOS (ver «Fase 6: hecho»). La tolerancia de `p` de TETS en macOS (ver «Fase 6: hecho»)
+  solo está aquí. Hay que subirla, con permiso del autor, y ver que el flujo pasa entero antes
+  de seguir con la fase 7.
 - MATLAB: solo falta que el autor enlace File Exchange con la *release* v7.0.0 (ver
   `MATLAB/DESIGN.md`).
 - En esta máquina, `D:/dev/ucomp-venv` tiene UComp instalado en modo editable (2026-12-18), con
@@ -507,6 +508,12 @@ UComp7/
     de la tolerancia (2e-3); ahora 5e-3 en ese caso.
   - Los trabajos `oldest` y la versión mínima de macOS 11 no llegaron a probarse (`oldest`
     depende de las *wheels*).
+- Segunda subida (commit 1377503): pasan las *wheels* de Linux y Windows (todas las versiones
+  de Python) y el *sdist*. En macOS, la primera *wheel* (Python 3.10, x86_64, Accelerate)
+  falló en `test_steps` y `test_options` de TETS, el mismo modelo automático de log(gdp)
+  censurada: `p` difería 1.36e-3 en media (tolerancia 1e-3), con los criterios a 1e-6 y
+  `truep` a 1e-3 (en MATLAB, 1.05e-3 con el modelo AAdA de esa serie). Tolerancia de `p` a
+  3e-3 en esos dos casos, como en los otros de log(gdp) censurada. Sin subir aún.
 
 ## Correspondencia R → Python
 

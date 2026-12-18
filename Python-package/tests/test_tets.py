@@ -115,7 +115,9 @@ def test_steps():
     # and TETSforecast
     r = ref("tets_steps")
     y, q = censor_low(logy("gdp"))
-    tol = tets_tol()
+    # p differed 1.36e-3 on average in the macOS x86_64 wheel (Accelerate,
+    # GitHub Actions), with the criteria at 1e-6 and truep at 1e-3
+    tol = tets_tol(par=3e-3)
     m0 = TETSsetup(y, Ymin=q)
     assert type(m0) is TETS
     expect_tets(m0, r["setup"])
@@ -160,7 +162,8 @@ def test_options():
     # R2022b), and Q(1) of the residuals was 0.0402 for 0.0400 in R (R2023b)
     expect_tets(TETS(y, model="AAdA", Ymin=q, forIntervals=True), r["forintervals"],
                 tets_tol(par=3e-3, textAbs=5e-4))
-    expect_tets(TETS(y, Ymin=q, criterion="bic"), r["bic"], tets_tol())
+    # the model of test_steps (p 1.36e-3 in the macOS x86_64 wheel)
+    expect_tets(TETS(y, Ymin=q, criterion="bic"), r["bic"], tets_tol(par=3e-3))
     # limits and p0 with sigma2 (five values)
     expect_tets(TETS(y, model="AAN", Ymin=q, alphaL=[0.1, 0.9], p0=[0.5, 0.05, 0.9, 0.1, 0.01]),
                 r["limits"], tets_tol())
